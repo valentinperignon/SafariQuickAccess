@@ -1,6 +1,6 @@
 const api = globalThis.browser ?? globalThis.chrome;
 
-const DEFAULT_SETTINGS = { suggestions: true };
+const DEFAULT_SETTINGS = { suggestions: true, history: true };
 
 // ---------------------------------------------------------------------------
 // Most-recently-used tab order, so an empty query lists your last tabs first
@@ -100,6 +100,64 @@ async function getSettings() {
 }
 
 // ---------------------------------------------------------------------------
+// Safari history, read from Safari's History.db by the native app extension
+// (SafariWebExtensionHandler.swift). Needs Full Disk Access; cached between reads.
+// ---------------------------------------------------------------------------
+
+const HISTORY_KEY = "history";
+const HISTORY_MAX_AGE_MS = 5 * 60e3;
+const HISTORY_RECENT = 3000;
+const HISTORY_FREQUENT = 1000;
+// Result pages and sign-in pages are noise in a launcher.
+const HISTORY_NOISE = /^https?:\/\/(www\.)?(google\.[a-z.]+\/(search|url)|bing\.com\/search|duckduckgo\.com\/\?|accounts\.google\.com|login\.|auth\.)/i;
+
+let historyRefresh = null;
+
+async function getStoredHistory() {
+    const { [HISTORY_KEY]: stored } = await api.storage.local.get(HISTORY_KEY);
+    return stored ?? null;
+}
+
+/** Asks the app extension for a fresh copy. Keeps the previous items when the read fails. */
+function refreshHistory() {
+    historyRefresh ??= (async () => {
+        const previous = await getStoredHistory();
+        let next;
+        try {
+            if (!api.runtime.sendNativeMessage) throw new Error("Native messaging isn't available");
+            const reply = await api.runtime.sendNativeMessage("application.id", {
+                type: "history",
+                recent: HISTORY_RECENT,
+                frequent: HISTORY_FREQUENT,
+            });
+            if (reply?.ok) {
+                const items = reply.items
+                    .filter(([url]) => !HISTORY_NOISE.test(url))
+                    .map(([url, title, visits, last]) => ({ url, title: title || url, visits, last }));
+                next = { t: Date.now(), items, path: reply.path };
+            } else {
+                next = { ...previous, t: Date.now(), items: previous?.items ?? [], code: reply?.code ?? "unknown", error: reply?.error ?? "No reply" };
+            }
+        } catch (error) {
+            next = { ...previous, t: Date.now(), items: previous?.items ?? [], code: "native", error: String(error?.message ?? error) };
+        }
+        await api.storage.local.set({ [HISTORY_KEY]: next });
+        return next;
+    })().finally(() => {
+        historyRefresh = null;
+    });
+    return historyRefresh;
+}
+
+/** Cached history right away; refreshes in the background when it's older than a few minutes. */
+async function getHistory() {
+    const stored = await getStoredHistory();
+    if (!stored) return (await refreshHistory()).items;
+    if (Date.now() - stored.t > HISTORY_MAX_AGE_MS) refreshHistory();
+    return stored.items ?? [];
+}
+
+// ---------------------------------------------------------------------------
 // Site icons, learned when you visit a site (stored per domain as a 64px PNG)
 // ---------------------------------------------------------------------------
 
@@ -173,11 +231,12 @@ api.tabs.onUpdated.addListener(async (_tabId, changeInfo, tab) => {
 const handlers = {
     async "get-data"(_msg, sender) {
         const currentTabId = sender.tab?.id;
-        const [allTabs, mru, favourites, settings] = await Promise.all([
+        const settings = await getSettings();
+        const [allTabs, mru, favourites, history] = await Promise.all([
             api.tabs.query({}),
             getMRU(),
             getAllFavourites(),
-            getSettings(),
+            settings.history ? getHistory().catch(() => []) : [],
         ]);
 
         const rank = new Map(mru.map((id, index) => [id, index]));
@@ -193,7 +252,7 @@ const handlers = {
             }))
             .sort((a, b) => (rank.get(a.id) ?? 1e6 + a.order) - (rank.get(b.id) ?? 1e6 + b.order));
 
-        return { tabs, favourites, settings };
+        return { tabs, favourites, history, settings };
     },
 
     async suggest({ query }) {
@@ -262,6 +321,12 @@ const handlers = {
     async "bookmarks-status"() {
         const safari = await getSafariBookmarks();
         return safari ? { supported: true, count: safari.length } : { supported: false };
+    },
+
+    /** For the settings page: reads the history now and says how it went. */
+    async "history-status"() {
+        const { items = [], path, code, error } = await refreshHistory();
+        return { count: items.length, path, code, error };
     },
 
     async "icon-needed"({ host }) {

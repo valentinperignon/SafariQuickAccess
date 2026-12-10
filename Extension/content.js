@@ -436,9 +436,24 @@ kbd {
      * Every token must start a word in the title, the domain or the path.
      * Title matches weigh most, then the domain, then the path. Returns null when it doesn't match.
      */
+    // Parsed once per entry: history can hold thousands, matched on every keystroke.
+    const parsed = new WeakMap();
+    function parsedEntry(entry) {
+        let p = parsed.get(entry);
+        if (!p) parsed.set(entry, (p = { title: entry.title.toLowerCase(), ...parseUrl(entry.url) }));
+        return p;
+    }
+
+    /** History entries you visit often or recently rank higher (a few points, less than a title match). */
+    function frecency(entry) {
+        if (!entry.visits) return 0;
+        const age = Date.now() - (entry.last ?? 0);
+        const recency = age < 86400e3 ? 4 : age < 7 * 86400e3 ? 2 : age < 30 * 86400e3 ? 1 : 0;
+        return Math.min(8, Math.log2(1 + entry.visits) * 1.5) + recency;
+    }
+
     function match(tokens, entry) {
-        const title = entry.title.toLowerCase();
-        const { host, path } = parseUrl(entry.url);
+        const { title, host, path } = parsedEntry(entry);
         let score = 0;
         let viaHost = false;
         for (const token of tokens) {
@@ -452,6 +467,7 @@ kbd {
         }
         if (title === tokens.join(" ")) score += 20;
         score -= Math.min(6, title.length / 20); // shorter, more specific titles first
+        score += frecency(entry);
         return { entry, score, host, viaHost };
     }
 
@@ -476,15 +492,26 @@ kbd {
         return ranked;
     }
 
-    /** "git" → https://github.com/ when a tab or bookmark lives on a domain starting with it. */
+    /**
+     * "git" → https://github.com/ when a tab, bookmark or visited page lives on a domain starting with it.
+     * The site you use most wins (an open tab or a bookmark counts as 5 visits), then the shortest domain.
+     */
     function siteShortcut(query) {
         if (query.length < 2 || /\s/.test(query)) return null;
+        const sites = new Map();
+        const add = (entry, weight) => {
+            const { origin, host } = parsedEntry(entry);
+            if (!origin.startsWith("http") || !host.startsWith(query)) return;
+            const site = sites.get(host) ?? { host, url: `${origin}/`, weight: 0 };
+            site.weight += weight;
+            sites.set(host, site);
+        };
+        for (const entry of data.tabs) add(entry, 5);
+        for (const entry of data.favourites) add(entry, 5);
+        for (const entry of data.history ?? []) add(entry, entry.visits || 1);
         let best = null;
-        for (const entry of [...data.tabs, ...data.favourites]) {
-            const { origin, host } = parseUrl(entry.url);
-            if (origin.startsWith("http") && host.startsWith(query) && (!best || host.length < best.host.length)) {
-                best = { host, url: `${origin}/` };
-            }
+        for (const site of sites.values()) {
+            if (!best || site.weight > best.weight || (site.weight === best.weight && site.host.length < best.host.length)) best = site;
         }
         return best;
     }
@@ -556,7 +583,7 @@ kbd {
     let closing = null; // token of the running close animation
     let errorMessage = "";
     let isOpen = false;
-    let data = { tabs: [], favourites: [], settings: {} };
+    let data = { tabs: [], favourites: [], history: [], settings: {} };
     let suggestions = [];
     let suggestionsFor = "";
     let suggestTimer = 0;
@@ -588,7 +615,7 @@ kbd {
 
         input = el("input", {
             type: "text",
-            placeholder: "Search tabs, favourites or Google…",
+            placeholder: "Search tabs, favourites, history or Google…",
             spellcheck: "false",
             autocomplete: "off",
             autocapitalize: "off",
@@ -763,6 +790,13 @@ kbd {
             badge: "Bookmark",
             run: (newTab) => openUrl(fav.url, newTab),
         });
+        const historyItem = (page) => ({
+            icon: siteIcon(page.url, page.title),
+            title: page.title,
+            subtitle: prettyUrl(page.url),
+            badge: "History",
+            run: (newTab) => openUrl(page.url, newTab),
+        });
 
         if (!tokens.length) {
             const tabs = data.tabs.slice(0, MAX_TABS_WHEN_EMPTY);
@@ -785,7 +819,12 @@ kbd {
             } else {
                 const [tab] = rank(data.tabs, tokens, 1, shown);
                 const [fav] = rank(data.favourites, tokens, 1, shown);
-                const best = [tab && { entry: tab, item: tabItem(tab) }, fav && { entry: fav, item: bookmarkItem(fav) }]
+                const [page] = rank(data.history, tokens, 1, shown);
+                const best = [
+                    tab && { entry: tab, item: tabItem(tab) },
+                    fav && { entry: fav, item: bookmarkItem(fav) },
+                    page && { entry: page, item: historyItem(page) },
+                ]
                     .find((c) => {
                         if (!c) return false;
                         const title = c.entry.title.toLowerCase();
@@ -820,6 +859,13 @@ kbd {
             if (tabs.length) sections.push({ title: "Open tabs", items: tabs.map(tabItem) });
             const favourites = rank(data.favourites, tokens, MAX_PER_SECTION, shown);
             if (favourites.length) sections.push({ title: "Bookmarks", items: favourites.map(bookmarkItem) });
+
+            // 4. History: pages you visited that aren't already an open tab or a bookmark.
+            if (data.history?.length) {
+                const known = new Set([...shown, ...data.tabs.map((t) => t.url), ...data.favourites.map((f) => f.url)]);
+                const pages = rank(data.history, tokens, MAX_PER_SECTION, known);
+                if (pages.length) sections.push({ title: "History", items: pages.map(historyItem) });
+            }
         }
 
         const actions = [

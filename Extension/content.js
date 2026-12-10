@@ -808,7 +808,8 @@ kbd {
         const tokens = query.toLowerCase().split(/\s+/).filter(Boolean);
         const sections = [];
         const pageUrl = location.href;
-        const isFavorite = data.favorites.some((f) => f.url === pageUrl);
+        // Only Safari's Favorites (or the extension's own) count: a bookmark in another folder isn't one.
+        const favorite = data.favorites.find((f) => f.url === pageUrl && f.inFavorites);
         // On the new tab page: favorites first, like Safari's Start Page, then recent tabs.
         const emptyOrder = NEW_TAB ? ["favorites", "tabs"] : ["tabs", "favorites"];
 
@@ -913,10 +914,11 @@ kbd {
         }
 
         const actions = [
-            // Nothing to add to favorites on the new tab page itself.
-            NEW_TAB
+            // Nothing to add to favorites on the new tab page itself. A favorite read from Safari's Bookmarks.plist
+            // can't be removed from here (only through the bookmarks API), so there's no action for it.
+            NEW_TAB || favorite?.locked
                 ? null
-                : isFavorite
+                : favorite
                     ? { icon: glyphIcon("starOff"), title: t("actionRemoveFavorite"), run: () => toggleFavorite(false) }
                     : { icon: glyphIcon("star"), title: t("actionAddFavorite"), run: () => toggleFavorite(true) },
             { icon: glyphIcon("gear"), title: t("actionSettings"), run: () => send({ type: "open-options" }).then(close) },

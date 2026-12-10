@@ -254,10 +254,10 @@ function parseBookmarks(html, favoritesOnly) {
             if (heading?.tagName === "H3") folders.unshift(heading.textContent.trim());
         }
         // Safari names the folder in its own language ("Favourites" in British English).
-        const isFavorites = folders.some((f) => /^(favorites|favourites|favoris|favoriten|preferiti|favoritos|bookmarksbar)$/i.test(f));
+        const isFavorites = folders.some((f) => FAVORITES_FOLDER.test(f));
         if (favoritesOnly && !isFavorites) continue;
 
-        bookmarks.push({ url, title: link.textContent.trim() || url, folder: folders.join(" ▸ "), addedAt: Date.now() });
+        bookmarks.push({ url, title: link.textContent.trim() || url, folder: folders.join(" ▸ "), inFavorites: isFavorites, addedAt: Date.now() });
     }
     return bookmarks;
 }

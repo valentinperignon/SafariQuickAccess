@@ -80,6 +80,12 @@ async function getFavorites() {
     return favorites;
 }
 
+/**
+ * Whether an entry of the extension's own list is a favorite: added with "Add to Favorites", or imported
+ * from the Favorites folder. Entries added before `inFavorites` was stored have no `folder` (imports do).
+ */
+const isStoredFavorite = (f) => f.inFavorites ?? f.folder === undefined;
+
 async function setFavorites(favorites) {
     await api.storage.local.set({ favorites });
 }
@@ -108,23 +114,20 @@ async function getSafariBookmarks() {
 async function getBookmarksFromApi() {
     if (!api.bookmarks?.getTree) return null;
     try {
+        const tree = await api.bookmarks.getTree();
+        const favoritesId = findFavoritesFolder(tree)?.id;
         const bookmarks = [];
-        const walk = (node, path) => {
+        const walk = (node, path, inFavorites) => {
             if (node.url) {
                 if (/^https?:/i.test(node.url)) {
-                    bookmarks.push({
-                        url: node.url,
-                        title: node.title || node.url,
-                        folder: path.join(" ▸ "),
-                        inFavorites: path.some((f) => FAVORITES_FOLDER.test(f)),
-                    });
+                    bookmarks.push({ url: node.url, title: node.title || node.url, folder: path.join(" ▸ "), inFavorites });
                 }
                 return;
             }
             const next = node.title ? [...path, node.title] : path;
-            for (const child of node.children ?? []) walk(child, next);
+            for (const child of node.children ?? []) walk(child, next, inFavorites || node.id === favoritesId);
         };
-        for (const root of await api.bookmarks.getTree()) walk(root, []);
+        for (const root of tree) walk(root, [], false);
         // Favorites-bar bookmarks first: they're the ones shown when nothing is typed.
         return bookmarks.sort((a, b) => b.inFavorites - a.inFavorites);
     } catch (error) {
@@ -133,23 +136,63 @@ async function getBookmarksFromApi() {
     }
 }
 
-async function findFavoritesFolderId() {
-    const [root] = await api.bookmarks.getTree();
-    const queue = [...(root.children ?? [])];
+/**
+ * The Favorites (bookmarks bar) folder in a bookmarks API tree, or undefined. Its title depends on the language,
+ * so first by what the browser says it is (`folderType`, the ids Chrome and Firefox use), then by title.
+ */
+function findFavoritesFolder(tree) {
+    const folders = [];
+    const queue = [...(tree[0]?.children ?? [])];
     for (let depth = 0; depth < 2 && queue.length; depth++) {
         for (const node of queue.splice(0)) {
-            if (!node.url && FAVORITES_FOLDER.test(node.title ?? "")) return node.id;
+            if (node.url) continue;
+            folders.push(node);
             queue.push(...(node.children ?? []));
         }
     }
-    return undefined;
+    return (
+        folders.find((f) => f.folderType === "bookmarks-bar") ??
+        folders.find((f) => f.id === "toolbar_____") ??
+        folders.find((f) => FAVORITES_FOLDER.test(f.title?.trim() ?? ""))
+    );
 }
 
-/** Safari bookmarks (live) + anything added to the extension's own list, deduped by URL. */
+/** Ids of the Favorites folder and of every folder inside it. */
+function favoritesFolderIds(tree) {
+    const ids = new Set();
+    const walk = (node) => {
+        if (node.url) return;
+        ids.add(node.id);
+        node.children?.forEach(walk);
+    };
+    const favorites = findFavoritesFolder(tree);
+    if (favorites) walk(favorites);
+    return ids;
+}
+
+/**
+ * Safari bookmarks (live) + the extension's own list, one entry per URL. `inFavorites` marks Favorites;
+ * `locked` marks a favorite the extension can't remove (read from Bookmarks.plist, so it's Safari's to change).
+ */
 async function getAllFavorites() {
     const [safari, stored] = await Promise.all([getSafariBookmarks().catch(() => null), getFavorites()]);
-    const seen = new Set();
-    return [...(safari?.items ?? []), ...stored].filter((f) => !seen.has(f.url) && seen.add(f.url));
+    const byUrl = new Map();
+    for (const item of safari?.items ?? []) {
+        if (byUrl.has(item.url)) {
+            // The same page in several folders: a favorite if any copy is.
+            byUrl.get(item.url).inFavorites ||= item.inFavorites;
+            continue;
+        }
+        byUrl.set(item.url, { ...item, inFavorites: Boolean(item.inFavorites) });
+    }
+    for (const entry of byUrl.values()) entry.locked = safari?.source === "file" && entry.inFavorites;
+    for (const item of stored) {
+        const inFavorites = isStoredFavorite(item);
+        const existing = byUrl.get(item.url);
+        if (existing) existing.inFavorites ||= inFavorites;
+        else byUrl.set(item.url, { ...item, inFavorites, locked: false });
+    }
+    return [...byUrl.values()];
 }
 
 async function getSettings() {
@@ -352,28 +395,37 @@ const handlers = {
     },
 
     async "add-favorite"({ url, title }) {
-        if (api.bookmarks?.create) {
+        // Into Safari's Favorites when the API can find that folder; otherwise (never into another folder)
+        // into the extension's own list.
+        if (api.bookmarks?.create && api.bookmarks.getTree) {
             try {
-                await api.bookmarks.create({ parentId: await findFavoritesFolderId(), title: title || url, url });
-                return;
+                const parentId = findFavoritesFolder(await api.bookmarks.getTree())?.id;
+                if (parentId !== undefined) {
+                    await api.bookmarks.create({ parentId, title: title || url, url });
+                    return;
+                }
             } catch (error) {
                 console.warn("[Quick Access] couldn't create a Safari bookmark, storing it locally:", error);
             }
         }
         const favorites = (await getFavorites()).filter((f) => f.url !== url);
-        favorites.unshift({ url, title: title || url, addedAt: Date.now() });
+        favorites.unshift({ url, title: title || url, addedAt: Date.now(), inFavorites: true });
         await setFavorites(favorites);
     },
 
+    /** Removes the page from Favorites only: copies in other folders, Safari's or imported, stay. */
     async "remove-favorite"({ url }) {
-        if (api.bookmarks?.search) {
+        if (api.bookmarks?.search && api.bookmarks.getTree) {
             try {
-                for (const node of await api.bookmarks.search({ url })) await api.bookmarks.remove(node.id);
+                const inFavorites = favoritesFolderIds(await api.bookmarks.getTree());
+                for (const node of await api.bookmarks.search({ url })) {
+                    if (node.url === url && inFavorites.has(node.parentId)) await api.bookmarks.remove(node.id);
+                }
             } catch (error) {
                 console.warn("[Quick Access] couldn't remove the Safari bookmark:", error);
             }
         }
-        await setFavorites((await getFavorites()).filter((f) => f.url !== url));
+        await setFavorites((await getFavorites()).filter((f) => f.url !== url || !isStoredFavorite(f)));
     },
 
     async "bookmarks-status"() {

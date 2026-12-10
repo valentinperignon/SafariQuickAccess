@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="color-scheme" content="light dark">
-    <title>Quick Access — Favorites & Settings</title>
+    <title>Quick Access Settings</title>
     <link rel="stylesheet" href="options.css">
 </head>
 <body>
@@ -79,21 +79,6 @@
             </div>
             <p id="importStatus" class="muted" role="status"></p>
             </div>
-        </section>
-
-        <section>
-            <div class="section-header">
-                <h2 id="listTitle">Favorites <span id="count" class="muted"></span></h2>
-                <button id="clear" class="link danger">Remove all</button>
-            </div>
-            <form id="add" class="row">
-                <input id="addTitle" placeholder="Title (optional)">
-                <input id="addUrl" placeholder="https://…" required>
-                <button type="submit" class="button">Add</button>
-            </form>
-            <input id="filter" type="search" placeholder="Filter favorites">
-            <ul id="list"></ul>
-            <p id="empty" class="muted" hidden>No favorites yet. Add one above, import your Safari bookmarks, or press ⌘K on a page and choose “Add this page to Favorites”.</p>
         </section>
     </main>
     <script src="options.js"></script>

@@ -112,80 +112,6 @@ $("historyCheck").addEventListener("click", () => {
 });
 
 // ---------------------------------------------------------------------------
-// Favorites list
-// ---------------------------------------------------------------------------
-
-async function renderList() {
-    const favorites = await getFavorites();
-    const filter = $("filter").value.trim().toLowerCase();
-    const shown = filter
-        ? favorites.filter((f) => `${f.title} ${f.url} ${f.folder ?? ""}`.toLowerCase().includes(filter))
-        : favorites;
-
-    $("count").textContent = favorites.length ? `(${favorites.length})` : "";
-    $("empty").hidden = favorites.length > 0;
-    $("clear").hidden = favorites.length === 0;
-
-    $("list").replaceChildren(
-        ...shown.map((fav) => {
-            const li = document.createElement("li");
-
-            const text = document.createElement("div");
-            text.className = "text";
-            const title = document.createElement("span");
-            title.className = "title";
-            title.textContent = fav.title;
-            const link = document.createElement("a");
-            link.href = fav.url;
-            link.target = "_blank";
-            link.textContent = fav.url;
-            text.append(title, link);
-            li.append(text);
-
-            if (fav.folder) {
-                const folder = document.createElement("span");
-                folder.className = "folder";
-                folder.textContent = fav.folder;
-                li.append(folder);
-            }
-
-            const remove = document.createElement("button");
-            remove.className = "link danger";
-            remove.textContent = "Remove";
-            remove.addEventListener("click", async () => {
-                await setFavorites((await getFavorites()).filter((f) => f.url !== fav.url));
-            });
-            li.append(remove);
-            return li;
-        })
-    );
-}
-
-$("filter").addEventListener("input", renderList);
-
-$("add").addEventListener("submit", async (e) => {
-    e.preventDefault();
-    let url = $("addUrl").value.trim();
-    if (!/^[a-z][\w+.-]*:/i.test(url)) url = `https://${url}`;
-    try {
-        new URL(url);
-    } catch {
-        $("addUrl").setCustomValidity("Not a valid URL");
-        $("addUrl").reportValidity();
-        return;
-    }
-    const title = $("addTitle").value.trim() || url.replace(/^https?:\/\/(www\.)?/, "");
-    const favorites = (await getFavorites()).filter((f) => f.url !== url);
-    await setFavorites([{ url, title, addedAt: Date.now() }, ...favorites]);
-    $("add").reset();
-});
-$("addUrl").addEventListener("input", () => $("addUrl").setCustomValidity(""));
-
-$("clear").addEventListener("click", async () => {
-    if (confirm("Remove all favorites?")) await setFavorites([]);
-});
-
-// ---------------------------------------------------------------------------
 // Import Safari's exported Bookmarks.html (Netscape bookmark format)
 // ---------------------------------------------------------------------------
 
@@ -237,17 +163,12 @@ $("import").addEventListener("change", async (e) => {
     }
 });
 
-api.storage.onChanged.addListener((changes, area) => {
-    if (area === "local" && changes.favorites) renderList();
-});
-
 async function loadBookmarksStatus() {
     const response = await api.runtime.sendMessage({ type: "bookmarks-status" }).catch(() => null);
     const status = response?.result;
     const live = Boolean(status?.supported);
     $("importUI").hidden = live;
     $("liveSync").hidden = !live && status?.code !== "no-access";
-    $("listTitle").firstChild.textContent = live ? "Extra favorites " : "Favorites ";
     if (status?.source === "api") {
         $("liveSync").textContent =
             `Synced live: Quick Access reads your Safari bookmarks directly (${status.count} found), so there's nothing to import. ` +
@@ -256,7 +177,7 @@ async function loadBookmarksStatus() {
         const readingList = status.readingList ? `, ${status.readingList} of them in your Reading List` : "";
         $("liveSync").textContent =
             `Synced: Quick Access reads Safari's bookmarks file (${status.count} found${readingList}), so there's nothing to import. ` +
-            "Safari owns that file, so “Add this page to Favorites” saves to the list below instead.";
+            "Safari owns that file, so “Add this page to Favorites” keeps the page in Quick Access only.";
     } else if (status?.code === "no-access") {
         $("liveSync").textContent =
             "Give Quick Access Full Disk Access (see Safari history above) and it reads your bookmarks and Reading List directly. Or import them once:";
@@ -265,4 +186,3 @@ async function loadBookmarksStatus() {
 
 loadSettings().then(loadHistoryStatus);
 loadBookmarksStatus();
-renderList();

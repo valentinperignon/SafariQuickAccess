@@ -872,7 +872,7 @@ kbd {
             isFavorite
                 ? { icon: glyphIcon("starOff"), title: "Remove this page from Favorites", run: () => toggleFavorite(false) }
                 : { icon: glyphIcon("star"), title: "Add this page to Favorites", run: () => toggleFavorite(true) },
-            { icon: glyphIcon("gear"), title: "Manage Favorites & Settings…", run: () => send({ type: "open-options" }).then(close) },
+            { icon: glyphIcon("gear"), title: "Quick Access Settings…", run: () => send({ type: "open-options" }).then(close) },
         ];
         const matchingActions = tokens.length
             ? actions.filter((a) => tokens.every((t) => a.title.toLowerCase().includes(t)))

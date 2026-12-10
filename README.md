@@ -41,6 +41,7 @@ Jump to any open tab, open a bookmark or search the web without leaving the keyb
 | --- | --- |
 | <kbd>⌘</kbd> <kbd>K</kbd> | Open or close Quick Access |
 | <kbd>↑</kbd> <kbd>↓</kbd> (or <kbd>⌃</kbd> <kbd>N</kbd> / <kbd>⌃</kbd> <kbd>P</kbd>, <kbd>Tab</kbd>) | Move the selection |
+| <kbd>⌘</kbd> <kbd>↓</kbd> / <kbd>⌘</kbd> <kbd>↑</kbd> | Jump to the next or previous section |
 | <kbd>↵</kbd> | Open in the current tab, or switch to the tab |
 | <kbd>⌘</kbd> <kbd>⌥</kbd> <kbd>↵</kbd> (or ⌘-click) | Open in a new tab |
 | <kbd>esc</kbd> | Close |

@@ -937,7 +937,7 @@ kbd {
         items = [];
         results.replaceChildren();
         if (errorMessage) results.append(el("li", { class: "error", role: "alert" }, errorMessage));
-        for (const section of sections) {
+        for (const [sectionIndex, section] of sections.entries()) {
             if (section.title) results.append(el("li", { class: "section", role: "presentation" }, section.title));
             for (const item of section.items) {
                 const index = items.length;
@@ -959,7 +959,7 @@ kbd {
                     ),
                     item.badge ? el("span", { class: "badge" }, item.badge) : null
                 );
-                items.push({ ...item, node });
+                items.push({ ...item, node, section: sectionIndex });
                 results.append(node);
             }
         }
@@ -972,6 +972,17 @@ kbd {
         }
         select(Math.min(selected, items.length - 1), true);
         loadIcons();
+    }
+
+    /** ⌘↓: first result of the next section. ⌘↑: start of this section, or of the previous one. Both wrap. */
+    function jumpSection(direction) {
+        if (!items.length) return;
+        const firsts = items.flatMap((item, index) => (index === 0 || items[index - 1].section !== item.section ? [index] : []));
+        const current = firsts.findLastIndex((index) => index <= selected);
+        let target;
+        if (direction > 0) target = firsts[(current + 1) % firsts.length];
+        else target = selected > firsts[current] ? firsts[current] : firsts[(current - 1 + firsts.length) % firsts.length];
+        select(target, true);
     }
 
     function select(index, scroll) {
@@ -1124,6 +1135,10 @@ kbd {
         if (e.key === "Escape") {
             e.preventDefault();
             close();
+        } else if ((e.key === "ArrowDown" || e.key === "ArrowUp") && e.metaKey) {
+            // ⌘↓ / ⌘↑: from section to section, like Spotlight.
+            e.preventDefault();
+            jumpSection(e.key === "ArrowDown" ? 1 : -1);
         } else if (e.key === "ArrowDown" || (ctrlOnly && e.key === "n") || (e.key === "Tab" && !e.shiftKey)) {
             e.preventDefault();
             select((selected + 1) % items.length, true);

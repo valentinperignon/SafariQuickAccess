@@ -72,7 +72,9 @@
           ],
         },
         { "path": "SafariWebExtensionHandler.swift", "target-membership": [ "Quick Access Extension/compile-sources" ] },
+        { "path": "SafariHistory.swift", "target-membership": [ "Quick Access Extension/compile-sources" ] },
         { "path": "Info.plist" },
+        { "path": "Quick Access Extension.entitlements" },
       ],
     }, {
       "kind": "group",
@@ -151,6 +153,7 @@
         "resources",
       ],
       "build-settings": {
+        "CODE_SIGN_ENTITLEMENTS": "Quick Access Extension/Quick Access Extension.entitlements",
         "CODE_SIGN_STYLE": "Automatic",
         "CURRENT_PROJECT_VERSION": "1",
         "ENABLE_APP_SANDBOX": "YES",

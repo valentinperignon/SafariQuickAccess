@@ -43,8 +43,17 @@ class ViewController: NSViewController, WKNavigationDelegate, WKScriptMessageHan
     }
 
     func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
-        if (message.body as! String != "open-preferences") {
-            return;
+        switch message.body as? String {
+        case "open-preferences":
+            break
+        case "open-full-disk-access":
+            // Safari's history is protected: the app extension reads it only with Full Disk Access.
+            if let url = URL(string: "x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension?Privacy_AllFiles") {
+                NSWorkspace.shared.open(url)
+            }
+            return
+        default:
+            return
         }
 
         SFSafariApplication.showPreferencesForExtension(withIdentifier: extensionBundleIdentifier) { error in

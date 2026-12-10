@@ -20,3 +20,6 @@ function openPreferences() {
 }
 
 document.querySelector("button.open-preferences").addEventListener("click", openPreferences);
+document.querySelector("button.open-full-disk-access").addEventListener("click", () => {
+    webkit.messageHandlers.controller.postMessage("open-full-disk-access");
+});

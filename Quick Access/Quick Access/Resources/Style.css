@@ -43,3 +43,9 @@ body.state-off :is(.state-on, .state-unknown) {
 button {
     font-size: 1em;
 }
+
+p.history {
+    margin-bottom: 0;
+    max-width: 32em;
+    color: GrayText;
+}

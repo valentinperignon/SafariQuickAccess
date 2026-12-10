@@ -1,0 +1,317 @@
+const api = globalThis.browser ?? globalThis.chrome;
+
+const DEFAULT_SETTINGS = { suggestions: true };
+
+// ---------------------------------------------------------------------------
+// Most-recently-used tab order, so an empty query lists your last tabs first
+// (⌘K then ↵ jumps back to the previous tab).
+// ---------------------------------------------------------------------------
+
+const MRU_KEY = "mru";
+const sessionStore = api.storage.session ?? api.storage.local;
+
+async function getMRU() {
+    const { [MRU_KEY]: mru = [] } = await sessionStore.get(MRU_KEY);
+    return mru;
+}
+
+async function touchTab(tabId) {
+    const mru = (await getMRU()).filter((id) => id !== tabId);
+    mru.unshift(tabId);
+    await sessionStore.set({ [MRU_KEY]: mru.slice(0, 200) });
+}
+
+api.tabs.onActivated.addListener(({ tabId }) => touchTab(tabId));
+api.tabs.onRemoved.addListener(async (tabId) => {
+    const mru = (await getMRU()).filter((id) => id !== tabId);
+    await sessionStore.set({ [MRU_KEY]: mru });
+});
+
+// ---------------------------------------------------------------------------
+// Storage helpers
+// ---------------------------------------------------------------------------
+
+async function getFavourites() {
+    const { favourites = [] } = await api.storage.local.get("favourites");
+    return favourites;
+}
+
+async function setFavourites(favourites) {
+    await api.storage.local.set({ favourites });
+}
+
+// ---------------------------------------------------------------------------
+// Safari bookmarks (browser.bookmarks, when this Safari supports it).
+// Returns null when the API is missing, so callers fall back to the stored list.
+// ---------------------------------------------------------------------------
+
+const FAVOURITES_FOLDER = /^(favorites|favourites|favoris|favoriten|preferiti|favoritos|favorites bar|bookmarks bar|bookmarksbar)$/i;
+
+async function getSafariBookmarks() {
+    if (!api.bookmarks?.getTree) return null;
+    try {
+        const bookmarks = [];
+        const walk = (node, path) => {
+            if (node.url) {
+                if (/^https?:/i.test(node.url)) {
+                    bookmarks.push({
+                        url: node.url,
+                        title: node.title || node.url,
+                        folder: path.join(" ▸ "),
+                        inFavourites: path.some((f) => FAVOURITES_FOLDER.test(f)),
+                    });
+                }
+                return;
+            }
+            const next = node.title ? [...path, node.title] : path;
+            for (const child of node.children ?? []) walk(child, next);
+        };
+        for (const root of await api.bookmarks.getTree()) walk(root, []);
+        // Favorites-bar bookmarks first: they're the ones shown when nothing is typed.
+        return bookmarks.sort((a, b) => b.inFavourites - a.inFavourites);
+    } catch (error) {
+        console.warn("[Quick Access] bookmarks API unavailable:", error);
+        return null;
+    }
+}
+
+async function findFavouritesFolderId() {
+    const [root] = await api.bookmarks.getTree();
+    const queue = [...(root.children ?? [])];
+    for (let depth = 0; depth < 2 && queue.length; depth++) {
+        for (const node of queue.splice(0)) {
+            if (!node.url && FAVOURITES_FOLDER.test(node.title ?? "")) return node.id;
+            queue.push(...(node.children ?? []));
+        }
+    }
+    return undefined;
+}
+
+/** Safari bookmarks (live) + anything added to the extension's own list, deduped by URL. */
+async function getAllFavourites() {
+    const [safari, stored] = await Promise.all([getSafariBookmarks(), getFavourites()]);
+    const seen = new Set();
+    return [...(safari ?? []), ...stored].filter((f) => !seen.has(f.url) && seen.add(f.url));
+}
+
+async function getSettings() {
+    const { settings = {} } = await api.storage.local.get("settings");
+    return { ...DEFAULT_SETTINGS, ...settings };
+}
+
+// ---------------------------------------------------------------------------
+// Site icons, learned when you visit a site (stored per domain as a 64px PNG)
+// ---------------------------------------------------------------------------
+
+const ICON_SIZE = 64;
+const ICON_REFRESH_MS = 14 * 24 * 3600e3; // re-learn a known icon after two weeks
+const ICON_RETRY_MS = 3 * 24 * 3600e3; // retry a site that had no usable icon after three days
+
+const iconKey = (host) => `icon:${host}`;
+const hostOf = (url) => {
+    try {
+        return new URL(url).hostname.replace(/^www\./, "");
+    } catch {
+        return "";
+    }
+};
+
+async function iconNeeded(host) {
+    if (!host) return false;
+    const { [iconKey(host)]: entry } = await api.storage.local.get(iconKey(host));
+    if (!entry) return true;
+    return Date.now() - entry.t > (entry.data ? ICON_REFRESH_MS : ICON_RETRY_MS);
+}
+
+async function storeIcon(host, data, kind) {
+    await api.storage.local.set({ [iconKey(host)]: { data: data ?? null, kind, t: Date.now() } });
+}
+
+/** Decodes any image the browser understands and re-encodes it as a small square PNG (base64). */
+async function rasterizeIcon(blob) {
+    if (!blob.size || blob.size > 2_000_000) return null;
+    const bitmap = await createImageBitmap(blob);
+    if (bitmap.width < 16 || bitmap.height < 16) return null;
+    const canvas = new OffscreenCanvas(ICON_SIZE, ICON_SIZE);
+    const scale = Math.min(ICON_SIZE / bitmap.width, ICON_SIZE / bitmap.height);
+    const w = bitmap.width * scale;
+    const h = bitmap.height * scale;
+    canvas.getContext("2d").drawImage(bitmap, (ICON_SIZE - w) / 2, (ICON_SIZE - h) / 2, w, h);
+    const png = new Uint8Array(await (await canvas.convertToBlob({ type: "image/png" })).arrayBuffer());
+    let binary = "";
+    for (let i = 0; i < png.length; i += 0x8000) binary += String.fromCharCode(...png.subarray(i, i + 0x8000));
+    return btoa(binary);
+}
+
+/** Tries each candidate in order; remembers the first that decodes, or that none did. */
+async function fetchIcon(host, candidates) {
+    for (const { url, kind } of candidates) {
+        try {
+            const response = await fetch(url, { credentials: "omit" });
+            if (!response.ok) continue;
+            const data = await rasterizeIcon(await response.blob());
+            if (data) return storeIcon(host, data, kind);
+        } catch {
+            // CORS, decoding error, network: try the next one.
+        }
+    }
+    await storeIcon(host, null);
+}
+
+// Safari may hand us a tab's favicon directly.
+api.tabs.onUpdated.addListener(async (_tabId, changeInfo, tab) => {
+    const host = hostOf(tab.url ?? "");
+    if (changeInfo.favIconUrl?.startsWith("https:") && (await iconNeeded(host))) {
+        await fetchIcon(host, [{ url: changeInfo.favIconUrl, kind: "favicon" }]);
+    }
+});
+
+// ---------------------------------------------------------------------------
+// Message handlers
+// ---------------------------------------------------------------------------
+
+const handlers = {
+    async "get-data"(_msg, sender) {
+        const currentTabId = sender.tab?.id;
+        const [allTabs, mru, favourites, settings] = await Promise.all([
+            api.tabs.query({}),
+            getMRU(),
+            getAllFavourites(),
+            getSettings(),
+        ]);
+
+        const rank = new Map(mru.map((id, index) => [id, index]));
+        const tabs = allTabs
+            .filter((tab) => tab.id !== currentTabId && tab.url)
+            .map((tab, order) => ({
+                id: tab.id,
+                windowId: tab.windowId,
+                title: tab.title || tab.url,
+                url: tab.url,
+                favIconUrl: tab.favIconUrl,
+                order,
+            }))
+            .sort((a, b) => (rank.get(a.id) ?? 1e6 + a.order) - (rank.get(b.id) ?? 1e6 + b.order));
+
+        return { tabs, favourites, settings };
+    },
+
+    async suggest({ query }) {
+        const settings = await getSettings();
+        if (!settings.suggestions || !query.trim()) return [];
+        const lang = (navigator.language || "en").split("-")[0];
+        const url =
+            "https://suggestqueries.google.com/complete/search?client=firefox&ie=utf-8&oe=utf-8" +
+            `&hl=${encodeURIComponent(lang)}&q=${encodeURIComponent(query)}`;
+        const response = await fetch(url, { credentials: "omit" });
+        if (!response.ok) return [];
+        const [, suggestions = []] = await response.json();
+        return suggestions.filter((s) => typeof s === "string");
+    },
+
+    async open({ url, newTab }, sender) {
+        if (newTab || !sender.tab) {
+            // Next to the current tab when Safari accepts that position, otherwise wherever Safari puts it.
+            const index = sender.tab?.index;
+            if (Number.isInteger(index)) {
+                try {
+                    await api.tabs.create({ url, active: true, windowId: sender.tab.windowId, index: index + 1 });
+                    return;
+                } catch (error) {
+                    console.warn("[Quick Access] tabs.create with an index failed, retrying without:", error);
+                }
+            }
+            await api.tabs.create({ url, active: true });
+        } else {
+            await api.tabs.update(sender.tab.id, { url });
+        }
+    },
+
+    async "switch-tab"({ tabId, windowId }) {
+        await api.tabs.update(tabId, { active: true });
+        if (windowId !== undefined && api.windows) {
+            await api.windows.update(windowId, { focused: true });
+        }
+    },
+
+    async "add-favourite"({ url, title }) {
+        if (api.bookmarks?.create) {
+            try {
+                await api.bookmarks.create({ parentId: await findFavouritesFolderId(), title: title || url, url });
+                return;
+            } catch (error) {
+                console.warn("[Quick Access] couldn't create a Safari bookmark, storing it locally:", error);
+            }
+        }
+        const favourites = (await getFavourites()).filter((f) => f.url !== url);
+        favourites.unshift({ url, title: title || url, addedAt: Date.now() });
+        await setFavourites(favourites);
+    },
+
+    async "remove-favourite"({ url }) {
+        if (api.bookmarks?.search) {
+            try {
+                for (const node of await api.bookmarks.search({ url })) await api.bookmarks.remove(node.id);
+            } catch (error) {
+                console.warn("[Quick Access] couldn't remove the Safari bookmark:", error);
+            }
+        }
+        await setFavourites((await getFavourites()).filter((f) => f.url !== url));
+    },
+
+    async "bookmarks-status"() {
+        const safari = await getSafariBookmarks();
+        return safari ? { supported: true, count: safari.length } : { supported: false };
+    },
+
+    async "icon-needed"({ host }) {
+        return iconNeeded(host);
+    },
+
+    async "store-icon"({ host, data, kind }) {
+        await storeIcon(host, data, kind);
+    },
+
+    // The page couldn't fetch its own icon (CSP, cross-origin): try from here.
+    async "fetch-icon"({ host, candidates }) {
+        await fetchIcon(host, candidates);
+    },
+
+    async "get-icons"({ hosts }) {
+        const entries = await api.storage.local.get(hosts.map(iconKey));
+        const icons = {};
+        for (const host of hosts) {
+            const entry = entries[iconKey(host)];
+            if (entry?.data) icons[host] = { data: entry.data, kind: entry.kind };
+        }
+        return icons;
+    },
+
+    async "open-options"() {
+        await api.runtime.openOptionsPage();
+    },
+
+    // Sent by content scripts running in iframes: show the palette in the top frame.
+    async "toggle-palette"(_msg, sender) {
+        if (sender.tab) await api.tabs.sendMessage(sender.tab.id, { type: "toggle-palette" }, { frameId: 0 });
+    },
+};
+
+api.runtime.onMessage.addListener((msg, sender, sendResponse) => {
+    const handler = handlers[msg?.type];
+    if (!handler) return false;
+    handler(msg, sender).then(
+        (result) => sendResponse({ ok: true, result }),
+        (error) => sendResponse({ ok: false, error: String(error?.message ?? error) })
+    );
+    return true;
+});
+
+// Toolbar button: open the palette, for pages that grab ⌘K themselves.
+api.action.onClicked.addListener(async (tab) => {
+    try {
+        await api.tabs.sendMessage(tab.id, { type: "toggle-palette" }, { frameId: 0 });
+    } catch {
+        // No content script on this page (Start Page, Safari settings, …): nothing to show.
+    }
+});

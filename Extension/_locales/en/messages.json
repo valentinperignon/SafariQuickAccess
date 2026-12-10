@@ -1,0 +1,274 @@
+{
+    "extDescription": {
+        "message": "Press ⌘K on any page to search your open tabs, bookmarks, history or the web.",
+        "description": "Extension description in Safari's settings"
+    },
+    "actionTitle": {
+        "message": "Quick Access (⌘K)",
+        "description": "Toolbar button tooltip"
+    },
+    "searchPlaceholder": {
+        "message": "Search tabs, bookmarks, history or the web…",
+        "description": "Placeholder of the ⌘K search field"
+    },
+    "footerNavigate": {
+        "message": "navigate",
+        "description": "Footer hint next to ↑↓"
+    },
+    "footerOpen": {
+        "message": "open",
+        "description": "Footer hint next to ↵"
+    },
+    "footerNewTab": {
+        "message": "new tab",
+        "description": "Footer hint next to ⌘⌥↵"
+    },
+    "footerClose": {
+        "message": "close",
+        "description": "Footer hint next to esc"
+    },
+    "sectionTopHit": {
+        "message": "Top hit",
+        "description": "Section title: best match"
+    },
+    "sectionOpenTabs": {
+        "message": "Open tabs",
+        "description": "Section title"
+    },
+    "sectionFavorites": {
+        "message": "Favorites",
+        "description": "Section title, with nothing typed"
+    },
+    "sectionBookmarks": {
+        "message": "Bookmarks",
+        "description": "Section title"
+    },
+    "sectionHistory": {
+        "message": "History",
+        "description": "Section title"
+    },
+    "sectionActions": {
+        "message": "Actions",
+        "description": "Section title"
+    },
+    "badgeSwitchToTab": {
+        "message": "Switch to tab",
+        "description": "Hint on the selected open tab"
+    },
+    "badgeBookmark": {
+        "message": "Bookmark",
+        "description": "Hint on the selected bookmark"
+    },
+    "badgeReadingList": {
+        "message": "Reading List",
+        "description": "Hint on the selected Reading List item"
+    },
+    "badgeHistory": {
+        "message": "History",
+        "description": "Hint on the selected history page"
+    },
+    "badgeUrl": {
+        "message": "URL",
+        "description": "Hint on a typed web address"
+    },
+    "badgeOpenSite": {
+        "message": "Open site",
+        "description": "Hint on a site shortcut (git → github.com)"
+    },
+    "badgeSearchEngine": {
+        "message": "Search {0}",
+        "description": "Hint on the search row. {0}: search engine name"
+    },
+    "openUrl": {
+        "message": "Open {0}",
+        "description": "Row for a typed web address. {0}: the address"
+    },
+    "actionAddFavorite": {
+        "message": "Add this page to Favorites",
+        "description": "Action"
+    },
+    "actionRemoveFavorite": {
+        "message": "Remove this page from Favorites",
+        "description": "Action"
+    },
+    "actionSettings": {
+        "message": "Quick Access Settings…",
+        "description": "Action that opens the settings page"
+    },
+    "reloadHint": {
+        "message": "Quick Access was updated. Reload this page (⌘R) to reconnect it.",
+        "description": "Shown after an update, in tabs that were already open"
+    },
+    "errorNoResponse": {
+        "message": "No response from the extension",
+        "description": "Error"
+    },
+    "errorOpen": {
+        "message": "Couldn’t open that: {0}",
+        "description": "Error. {0}: details"
+    },
+    "errorOpenNewTab": {
+        "message": "Couldn’t open a new tab: {0}",
+        "description": "Error. {0}: details"
+    },
+    "customEngineName": {
+        "message": "Search",
+        "description": "Name of a custom search engine whose address can't be read"
+    },
+    "optionsTitle": {
+        "message": "Quick Access Settings",
+        "description": "Settings page title"
+    },
+    "optionsIntro": {
+        "message": "Press `⌘` `K` on any web page to search your open tabs, your bookmarks, your history and the web.",
+        "description": "Settings page intro. `x` shows as a key"
+    },
+    "settingsHeading": {
+        "message": "Search",
+        "description": "Heading"
+    },
+    "engineLabel": {
+        "message": "Search engine",
+        "description": "Label"
+    },
+    "engineHint": {
+        "message": "Used when you press ↵ on a search, and for suggestions.",
+        "description": "Hint under the search engine menu"
+    },
+    "engineCustom": {
+        "message": "Custom…",
+        "description": "Last item of the search engine menu"
+    },
+    "customEngineHint": {
+        "message": "Put %s where the search terms go.",
+        "description": "Hint under the custom search address"
+    },
+    "customEngineInvalid": {
+        "message": "This needs to be a web address containing %s. Until then, Google is used.",
+        "description": "Error under the custom search address"
+    },
+    "suggestionsLabel": {
+        "message": "Show search suggestions while typing",
+        "description": "Checkbox"
+    },
+    "suggestionsHint": {
+        "message": "What you type is sent to {0} to get suggestions. Turn this off to only search on ↵.",
+        "description": "Hint. {0}: search engine name"
+    },
+    "suggestionsUnavailable": {
+        "message": "{0} doesn’t offer suggestions: Quick Access searches when you press ↵.",
+        "description": "Hint. {0}: search engine name"
+    },
+    "suggestionsUnavailableCustom": {
+        "message": "A custom search engine doesn’t offer suggestions: Quick Access searches when you press ↵.",
+        "description": "Hint"
+    },
+    "historyHeading": {
+        "message": "Safari history",
+        "description": "Heading"
+    },
+    "historyLabel": {
+        "message": "Search my Safari history",
+        "description": "Checkbox"
+    },
+    "historyHint": {
+        "message": "Quick Access reads Safari’s history file on this Mac. Nothing leaves your Mac.",
+        "description": "Hint"
+    },
+    "historyReading": {
+        "message": "Reading Safari’s history…",
+        "description": "Status"
+    },
+    "historyFound": {
+        "message": "Searching {0} pages from your Safari history.",
+        "description": "Status. {0}: number of pages"
+    },
+    "historyNoAccess": {
+        "message": "Quick Access can’t read Safari’s history yet.",
+        "description": "Status"
+    },
+    "historyError": {
+        "message": "Couldn’t read Safari’s history: {0}",
+        "description": "Status. {0}: details"
+    },
+    "fullDiskAccessIntro": {
+        "message": "macOS protects Safari’s history and bookmarks, so Quick Access needs **Full Disk Access**:",
+        "description": "**x** shows in bold"
+    },
+    "fullDiskAccessStep1": {
+        "message": "Open **System Settings ▸ Privacy & Security ▸ Full Disk Access**.",
+        "description": "Step. Use the names of System Settings in this language"
+    },
+    "fullDiskAccessStep2": {
+        "message": "Click **+**, choose **Quick Access** in Applications, and turn it on.",
+        "description": "Step"
+    },
+    "fullDiskAccessStep3": {
+        "message": "Come back here and click **Check Again**.",
+        "description": "Step. Must match checkAgain"
+    },
+    "fullDiskAccessAppButton": {
+        "message": "The Quick Access app has a button that opens that page.",
+        "description": "Hint"
+    },
+    "checkAgain": {
+        "message": "Check Again",
+        "description": "Button"
+    },
+    "bookmarksHeading": {
+        "message": "Safari bookmarks",
+        "description": "Heading"
+    },
+    "bookmarksSyncedApi": {
+        "message": "Synced live: Quick Access reads your Safari bookmarks directly ({0} found). “Add this page to Favorites” saves to Safari’s Favorites.",
+        "description": "Status. {0}: number of bookmarks"
+    },
+    "bookmarksSyncedFile": {
+        "message": "Synced: Quick Access reads Safari’s bookmarks file ({0} found). Safari owns that file, so “Add this page to Favorites” keeps the page in Quick Access only.",
+        "description": "Status. {0}: number of bookmarks"
+    },
+    "bookmarksSyncedFileWithReadingList": {
+        "message": "Synced: Quick Access reads Safari’s bookmarks file ({0} found, {1} of them in your Reading List). Safari owns that file, so “Add this page to Favorites” keeps the page in Quick Access only.",
+        "description": "Status. {0}: number of bookmarks, {1}: how many are in the Reading List"
+    },
+    "bookmarksNoAccess": {
+        "message": "Give Quick Access Full Disk Access (see Safari history above) and it reads your bookmarks and Reading List directly. Or import them once:",
+        "description": "Status"
+    },
+    "importIntro": {
+        "message": "Safari doesn’t let Quick Access read your bookmarks, so import them once: in Safari choose **File ▸ Export ▸ Bookmarks…**, then pick that file here.",
+        "description": "**x** shows in bold. Use Safari's menu names in this language"
+    },
+    "importButton": {
+        "message": "Choose Bookmarks File…",
+        "description": "Button"
+    },
+    "importFavoritesOnly": {
+        "message": "Only the Favorites folder",
+        "description": "Checkbox"
+    },
+    "importedOne": {
+        "message": "Imported 1 bookmark.",
+        "description": "Status"
+    },
+    "importedMany": {
+        "message": "Imported {0} bookmarks.",
+        "description": "Status. {0}: number"
+    },
+    "importSkipped": {
+        "message": "{0} were already there.",
+        "description": "Added after importedOne/importedMany. {0}: number"
+    },
+    "importNoFavoritesFolder": {
+        "message": "No Favorites folder in that file. Turn off “Only the Favorites folder” to import everything.",
+        "description": "Status"
+    },
+    "importNothingFound": {
+        "message": "No bookmarks found in that file.",
+        "description": "Status"
+    },
+    "importError": {
+        "message": "Couldn’t read that file: {0}",
+        "description": "Status. {0}: details"
+    }
+}

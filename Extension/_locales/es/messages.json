@@ -1,0 +1,206 @@
+{
+    "extDescription": {
+        "message": "Pulsa ⌘K en cualquier página para buscar en tus pestañas abiertas, marcadores, historial o en la web."
+    },
+    "actionTitle": {
+        "message": "Quick Access (⌘K)"
+    },
+    "searchPlaceholder": {
+        "message": "Buscar en pestañas, marcadores, historial o en la web…"
+    },
+    "footerNavigate": {
+        "message": "navegar"
+    },
+    "footerOpen": {
+        "message": "abrir"
+    },
+    "footerNewTab": {
+        "message": "nueva pestaña"
+    },
+    "footerClose": {
+        "message": "cerrar"
+    },
+    "sectionTopHit": {
+        "message": "Mejor resultado"
+    },
+    "sectionOpenTabs": {
+        "message": "Pestañas abiertas"
+    },
+    "sectionFavorites": {
+        "message": "Favoritos"
+    },
+    "sectionBookmarks": {
+        "message": "Marcadores"
+    },
+    "sectionHistory": {
+        "message": "Historial"
+    },
+    "sectionActions": {
+        "message": "Acciones"
+    },
+    "badgeSwitchToTab": {
+        "message": "Ir a la pestaña"
+    },
+    "badgeBookmark": {
+        "message": "Marcador"
+    },
+    "badgeReadingList": {
+        "message": "Lista de lectura"
+    },
+    "badgeHistory": {
+        "message": "Historial"
+    },
+    "badgeUrl": {
+        "message": "URL"
+    },
+    "badgeOpenSite": {
+        "message": "Abrir el sitio"
+    },
+    "badgeSearchEngine": {
+        "message": "Buscar en {0}"
+    },
+    "openUrl": {
+        "message": "Abrir {0}"
+    },
+    "actionAddFavorite": {
+        "message": "Añadir esta página a Favoritos"
+    },
+    "actionRemoveFavorite": {
+        "message": "Quitar esta página de Favoritos"
+    },
+    "actionSettings": {
+        "message": "Ajustes de Quick Access…"
+    },
+    "reloadHint": {
+        "message": "Quick Access se ha actualizado. Vuelve a cargar esta página (⌘R) para reconectarlo."
+    },
+    "errorNoResponse": {
+        "message": "La extensión no responde"
+    },
+    "errorOpen": {
+        "message": "No se ha podido abrir: {0}"
+    },
+    "errorOpenNewTab": {
+        "message": "No se ha podido abrir una nueva pestaña: {0}"
+    },
+    "customEngineName": {
+        "message": "Búsqueda"
+    },
+    "optionsTitle": {
+        "message": "Ajustes de Quick Access"
+    },
+    "optionsIntro": {
+        "message": "Pulsa `⌘` `K` en cualquier página web para buscar en tus pestañas abiertas, tus marcadores, tu historial y en la web."
+    },
+    "settingsHeading": {
+        "message": "Búsqueda"
+    },
+    "engineLabel": {
+        "message": "Motor de búsqueda"
+    },
+    "engineHint": {
+        "message": "Se usa al pulsar ↵ en una búsqueda y para las sugerencias."
+    },
+    "engineCustom": {
+        "message": "Personalizado…"
+    },
+    "customEngineHint": {
+        "message": "Escribe %s donde van los términos de búsqueda."
+    },
+    "customEngineInvalid": {
+        "message": "Debe ser una dirección web que contenga %s. Mientras tanto, se usa Google."
+    },
+    "suggestionsLabel": {
+        "message": "Mostrar sugerencias mientras escribes"
+    },
+    "suggestionsHint": {
+        "message": "Lo que escribes se envía a {0} para obtener sugerencias. Desactívalo para buscar solo al pulsar ↵."
+    },
+    "suggestionsUnavailable": {
+        "message": "{0} no ofrece sugerencias: Quick Access busca al pulsar ↵."
+    },
+    "suggestionsUnavailableCustom": {
+        "message": "Un motor personalizado no ofrece sugerencias: Quick Access busca al pulsar ↵."
+    },
+    "historyHeading": {
+        "message": "Historial de Safari"
+    },
+    "historyLabel": {
+        "message": "Buscar en mi historial de Safari"
+    },
+    "historyHint": {
+        "message": "Quick Access lee el archivo de historial de Safari en este Mac. Nada sale de tu Mac."
+    },
+    "historyReading": {
+        "message": "Leyendo el historial de Safari…"
+    },
+    "historyFound": {
+        "message": "Buscando en {0} páginas de tu historial de Safari."
+    },
+    "historyNoAccess": {
+        "message": "Quick Access aún no puede leer el historial de Safari."
+    },
+    "historyError": {
+        "message": "No se ha podido leer el historial de Safari: {0}"
+    },
+    "fullDiskAccessIntro": {
+        "message": "macOS protege el historial y los marcadores de Safari, así que Quick Access necesita **Acceso total al disco**:"
+    },
+    "fullDiskAccessStep1": {
+        "message": "Abre **Ajustes del Sistema ▸ Privacidad y seguridad ▸ Acceso total al disco**."
+    },
+    "fullDiskAccessStep2": {
+        "message": "Haz clic en **+**, elige **Quick Access** en Aplicaciones y actívalo."
+    },
+    "fullDiskAccessStep3": {
+        "message": "Vuelve aquí y haz clic en **Comprobar de nuevo**."
+    },
+    "fullDiskAccessAppButton": {
+        "message": "La app Quick Access tiene un botón que abre esa página."
+    },
+    "checkAgain": {
+        "message": "Comprobar de nuevo"
+    },
+    "bookmarksHeading": {
+        "message": "Marcadores de Safari"
+    },
+    "bookmarksSyncedApi": {
+        "message": "Sincronizados en directo: Quick Access lee tus marcadores de Safari directamente ({0} encontrados). «Añadir esta página a Favoritos» la guarda en los Favoritos de Safari."
+    },
+    "bookmarksSyncedFile": {
+        "message": "Sincronizados: Quick Access lee el archivo de marcadores de Safari ({0} encontrados). Ese archivo es de Safari, así que «Añadir esta página a Favoritos» la guarda solo en Quick Access."
+    },
+    "bookmarksSyncedFileWithReadingList": {
+        "message": "Sincronizados: Quick Access lee el archivo de marcadores de Safari ({0} encontrados, {1} de ellos en tu lista de lectura). Ese archivo es de Safari, así que «Añadir esta página a Favoritos» la guarda solo en Quick Access."
+    },
+    "bookmarksNoAccess": {
+        "message": "Da a Quick Access Acceso total al disco (consulta Historial de Safari más arriba) y leerá directamente tus marcadores y tu lista de lectura. O impórtalos una vez:"
+    },
+    "importIntro": {
+        "message": "Safari no deja que Quick Access lea tus marcadores, así que impórtalos una vez: en Safari, elige **Archivo ▸ Exportar ▸ Marcadores…** y selecciona ese archivo aquí."
+    },
+    "importButton": {
+        "message": "Elegir archivo de marcadores…"
+    },
+    "importFavoritesOnly": {
+        "message": "Solo la carpeta Favoritos"
+    },
+    "importedOne": {
+        "message": "Se ha importado 1 marcador."
+    },
+    "importedMany": {
+        "message": "Se han importado {0} marcadores."
+    },
+    "importSkipped": {
+        "message": "{0} ya estaban."
+    },
+    "importNoFavoritesFolder": {
+        "message": "No hay carpeta Favoritos en ese archivo. Desactiva «Solo la carpeta Favoritos» para importarlo todo."
+    },
+    "importNothingFound": {
+        "message": "No se han encontrado marcadores en ese archivo."
+    },
+    "importError": {
+        "message": "No se ha podido leer ese archivo: {0}"
+    }
+}

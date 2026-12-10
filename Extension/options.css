@@ -41,7 +41,8 @@ section {
 }
 
 .row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-label.row { align-items: flex-start; cursor: pointer; }
+label.row { align-items: flex-start; cursor: pointer; flex-wrap: nowrap; }
+label.row > span { flex: 1; min-width: 0; }
 label.row.compact { align-items: center; }
 
 kbd {

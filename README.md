@@ -20,6 +20,7 @@ Jump to any open tab, open a bookmark or search the web without leaving the keyb
 - **Web search** with the engine you choose: Google, DuckDuckGo, Bing, Ecosia, Brave Search, Kagi, Startpage, Perplexity, or any search URL. Live suggestions from Google, DuckDuckGo, Ecosia and Brave. Type a domain such as `github.com` to open it directly.
 - **A Top hit** that guesses what you meant: a site you know (`git` → github.com), or a tab, bookmark or visited page whose title starts with what you typed.
 - **Site icons** learned as you browse, using a site's large touch icon when it has one.
+- **In English, French, Spanish and Italian**, following your Mac's language.
 - **Light and dark mode**, and it respects *Reduce transparency* and *Reduce motion*.
 
 <table>

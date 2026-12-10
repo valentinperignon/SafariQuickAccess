@@ -1,83 +1,80 @@
 <!DOCTYPE html>
-<html lang="en">
+<html>
 <head>
     <meta charset="utf-8">
     <meta name="color-scheme" content="light dark">
-    <title>Quick Access Settings</title>
+    <title data-i18n="optionsTitle">Quick Access Settings</title>
     <link rel="stylesheet" href="options.css">
 </head>
 <body>
+    <!-- Text comes from _locales/<language>/messages.json: data-i18n sets the text, data-i18n-rich also turns
+         **bold** into <strong> and `key` into <kbd>. -->
     <main>
         <header>
             <h1>Quick Access</h1>
-            <p class="muted">Press <kbd>⌘</kbd><kbd>K</kbd> on any web page to search your open tabs, your favorites, your history and the web.</p>
+            <p class="muted" data-i18n-rich="optionsIntro"></p>
         </header>
 
         <section>
-            <h2>Settings</h2>
+            <h2 data-i18n="settingsHeading"></h2>
             <label class="row">
                 <span>
-                    Search engine
-                    <small class="muted">Used when you press ↵ on a search, and for suggestions.</small>
+                    <span data-i18n="engineLabel"></span>
+                    <small class="muted" data-i18n="engineHint"></small>
                 </span>
                 <select id="engine"></select>
             </label>
             <div id="customEngine" class="row" hidden>
                 <input id="customEngineUrl" type="url" placeholder="https://example.com/search?q=%s" spellcheck="false">
-                <small id="customEngineHint" class="muted">Put <code>%s</code> where the search terms go.</small>
+                <small id="customEngineHint" class="muted"></small>
             </div>
             <label class="row">
                 <input type="checkbox" id="suggestions">
                 <span>
-                    Show search suggestions while typing
+                    <span data-i18n="suggestionsLabel"></span>
                     <small id="suggestionsHint" class="muted"></small>
                 </span>
             </label>
         </section>
 
         <section>
-            <h2>Safari history</h2>
+            <h2 data-i18n="historyHeading"></h2>
             <label class="row">
                 <input type="checkbox" id="history">
                 <span>
-                    Search my Safari history
-                    <small class="muted">Quick Access reads Safari's history file on this Mac. Nothing leaves your Mac.</small>
+                    <span data-i18n="historyLabel"></span>
+                    <small class="muted" data-i18n="historyHint"></small>
                 </span>
             </label>
             <p id="historyStatus" class="muted" role="status"></p>
             <div id="historyHelp" hidden>
-                <p class="muted">
-                    macOS protects Safari's history and bookmarks, so Quick Access needs <strong>Full Disk Access</strong>:
-                </p>
+                <p class="muted" data-i18n-rich="fullDiskAccessIntro"></p>
                 <ol class="muted">
-                    <li>Open <strong>System Settings ▸ Privacy &amp; Security ▸ Full Disk Access</strong>.</li>
-                    <li>Click <strong>+</strong>, choose <strong>Quick Access</strong> in Applications, and turn it on.</li>
-                    <li>Come back here and click Check again.</li>
+                    <li data-i18n-rich="fullDiskAccessStep1"></li>
+                    <li data-i18n-rich="fullDiskAccessStep2"></li>
+                    <li data-i18n-rich="fullDiskAccessStep3"></li>
                 </ol>
-                <p class="muted">The Quick Access app has a button that opens that page.</p>
+                <p class="muted" data-i18n="fullDiskAccessAppButton"></p>
             </div>
-            <button id="historyCheck" class="button" hidden>Check again</button>
+            <button id="historyCheck" class="button" data-i18n="checkAgain" hidden></button>
         </section>
 
         <section>
-            <h2>Safari bookmarks</h2>
+            <h2 data-i18n="bookmarksHeading"></h2>
             <p id="liveSync" class="muted" hidden></p>
             <div id="importUI">
-            <p class="muted">
-                Safari doesn't let extensions read your bookmarks, so import them once:
-                in Safari choose <strong>File ▸ Export ▸ Bookmarks…</strong>, then pick that file here.
-            </p>
-            <div class="row">
-                <label class="button">
-                    Choose Bookmarks file…
-                    <input type="file" id="import" accept=".html,.htm,text/html" hidden>
-                </label>
-                <label class="row compact">
-                    <input type="checkbox" id="favoritesOnly" checked>
-                    <span>Only the “Favorites” folder</span>
-                </label>
-            </div>
-            <p id="importStatus" class="muted" role="status"></p>
+                <p class="muted" data-i18n-rich="importIntro"></p>
+                <div class="row">
+                    <label class="button">
+                        <span data-i18n="importButton"></span>
+                        <input type="file" id="import" accept=".html,.htm,text/html" hidden>
+                    </label>
+                    <label class="row compact">
+                        <input type="checkbox" id="favoritesOnly" checked>
+                        <span data-i18n="importFavoritesOnly"></span>
+                    </label>
+                </div>
+                <p id="importStatus" class="muted" role="status"></p>
             </div>
         </section>
     </main>

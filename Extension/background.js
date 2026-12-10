@@ -26,7 +26,7 @@ const isSearchUrl = (url) => /^https?:\/\/[^\s]+$/i.test(url ?? "") && url.inclu
 /** The engine the settings pick; Google when the custom URL isn't usable. */
 function engineFor(settings) {
     if (settings.engine === "custom" && isSearchUrl(settings.customEngineUrl)) {
-        let name = "Search";
+        let name = api.i18n.getMessage("customEngineName") || "Search";
         try {
             name = new URL(settings.customEngineUrl.replace("%s", "q")).hostname.replace(/^www\./, "");
         } catch {

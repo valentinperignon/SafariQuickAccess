@@ -2,6 +2,30 @@ const api = globalThis.browser ?? globalThis.chrome;
 
 const $ = (id) => document.getElementById(id);
 
+// ---------------------------------------------------------------------------
+// Localization: _locales/<language>/messages.json. {0}, {1}… are replaced by the arguments.
+// ---------------------------------------------------------------------------
+
+function t(key, ...args) {
+    const message = api.i18n?.getMessage(key) || key;
+    return message.replace(/\{(\d+)\}/g, (_, i) => args[i] ?? "");
+}
+
+/** Text with **bold** and `key` marks, as DOM nodes (no innerHTML). */
+function rich(text) {
+    const fragment = document.createDocumentFragment();
+    for (const part of text.split(/(\*\*[^*]+\*\*|`[^`]+`)/)) {
+        if (part.startsWith("**")) fragment.append(Object.assign(document.createElement("strong"), { textContent: part.slice(2, -2) }));
+        else if (part.startsWith("`")) fragment.append(Object.assign(document.createElement("kbd"), { textContent: part.slice(1, -1) }));
+        else if (part) fragment.append(part);
+    }
+    return fragment;
+}
+
+document.documentElement.lang = api.i18n?.getUILanguage?.() ?? "en";
+for (const node of document.querySelectorAll("[data-i18n]")) node.textContent = t(node.dataset.i18n);
+for (const node of document.querySelectorAll("[data-i18n-rich]")) node.replaceChildren(rich(t(node.dataset.i18nRich)));
+
 async function getFavorites() {
     const { favorites = [] } = await api.storage.local.get("favorites");
     return favorites;
@@ -36,7 +60,7 @@ async function loadSettings() {
     engines = response?.result ?? [{ id: "google", name: "Google", suggests: true }];
     $("engine").replaceChildren(
         ...engines.map(({ id, name }) => new Option(name, id)),
-        new Option("Custom…", "custom")
+        new Option(t("engineCustom"), "custom")
     );
     $("engine").value = settings.engine ?? "google";
     $("customEngineUrl").value = settings.customEngineUrl ?? "";
@@ -49,17 +73,18 @@ function updateEngineUI() {
     const custom = id === "custom";
     $("customEngine").hidden = !custom;
     const url = $("customEngineUrl").value.trim();
-    const valid = /^https?:\/\/\S+$/i.test(url) && url.includes("%s");
-    $("customEngineHint").textContent =
-        url && !valid ? "This needs to be a web address containing %s. Until then, Google is used." : "Put %s where the search terms go.";
-    $("customEngineHint").classList.toggle("danger", Boolean(url && !valid));
+    const invalid = Boolean(url) && !(/^https?:\/\/\S+$/i.test(url) && url.includes("%s"));
+    $("customEngineHint").textContent = t(invalid ? "customEngineInvalid" : "customEngineHint");
+    $("customEngineHint").classList.toggle("danger", invalid);
 
     const engine = engines.find((e) => e.id === id);
     const suggests = Boolean(engine?.suggests);
     $("suggestions").disabled = !suggests;
     $("suggestionsHint").textContent = suggests
-        ? `What you type is sent to ${engine.name} to get suggestions. Turn this off to only search on ↵.`
-        : `${custom ? "A custom search engine" : engine?.name ?? "This search engine"} doesn't offer suggestions: Quick Access searches when you press ↵.`;
+        ? t("suggestionsHint", engine.name)
+        : custom
+            ? t("suggestionsUnavailableCustom")
+            : t("suggestionsUnavailable", engine?.name ?? "");
 }
 
 $("engine").addEventListener("change", async (e) => {
@@ -90,19 +115,19 @@ async function loadHistoryStatus() {
         $("historyStatus").textContent = "";
         return;
     }
-    $("historyStatus").textContent = "Reading Safari's history…";
+    $("historyStatus").textContent = t("historyReading");
     const response = await api.runtime.sendMessage({ type: "history-status" }).catch((error) => ({ ok: false, error: String(error) }));
     const status = response?.ok ? response.result : { code: "native", error: response?.error };
     if (!status.code) {
-        $("historyStatus").textContent = `Searching ${status.count.toLocaleString()} pages from your Safari history.`;
+        $("historyStatus").textContent = t("historyFound", status.count.toLocaleString());
         return;
     }
     $("historyCheck").hidden = false;
     if (status.code === "no-access") {
-        $("historyStatus").textContent = "Quick Access can't read Safari's history yet.";
+        $("historyStatus").textContent = t("historyNoAccess");
         $("historyHelp").hidden = false;
     } else {
-        $("historyStatus").textContent = `Couldn't read Safari's history: ${status.error}`;
+        $("historyStatus").textContent = t("historyError", status.error);
     }
 }
 
@@ -112,8 +137,25 @@ $("historyCheck").addEventListener("click", () => {
 });
 
 // ---------------------------------------------------------------------------
-// Import Safari's exported Bookmarks.html (Netscape bookmark format)
+// Safari bookmarks: read live when possible, otherwise imported from Safari's export
+// (Netscape bookmark format) into the extension's own list.
 // ---------------------------------------------------------------------------
+
+async function loadBookmarksStatus() {
+    const response = await api.runtime.sendMessage({ type: "bookmarks-status" }).catch(() => null);
+    const status = response?.result;
+    $("importUI").hidden = Boolean(status?.supported);
+    $("liveSync").hidden = !status?.supported && status?.code !== "no-access";
+    if (status?.source === "api") {
+        $("liveSync").textContent = t("bookmarksSyncedApi", status.count.toLocaleString());
+    } else if (status?.source === "file") {
+        $("liveSync").textContent = status.readingList
+            ? t("bookmarksSyncedFileWithReadingList", status.count.toLocaleString(), status.readingList.toLocaleString())
+            : t("bookmarksSyncedFile", status.count.toLocaleString());
+    } else if (status?.code === "no-access") {
+        $("liveSync").textContent = t("bookmarksNoAccess");
+    }
+}
 
 function parseBookmarks(html, favoritesOnly) {
     const doc = new DOMParser().parseFromString(html, "text/html");
@@ -152,37 +194,15 @@ $("import").addEventListener("change", async (e) => {
         const known = new Set(favorites.map((f) => f.url));
         const fresh = imported.filter((b) => !known.has(b.url) && known.add(b.url));
         await setFavorites([...favorites, ...fresh]);
-        status.textContent = imported.length
-            ? `Imported ${fresh.length} bookmark${fresh.length === 1 ? "" : "s"}` +
-              (imported.length > fresh.length ? ` (${imported.length - fresh.length} already there).` : ".")
-            : $("favoritesOnly").checked
-                ? "No “Favorites” folder found in that file. Untick “Only the Favorites folder” to import everything."
-                : "No bookmarks found in that file.";
+        const skipped = imported.length - fresh.length;
+        status.textContent = !imported.length
+            ? t($("favoritesOnly").checked ? "importNoFavoritesFolder" : "importNothingFound")
+            : (fresh.length === 1 ? t("importedOne") : t("importedMany", fresh.length.toLocaleString())) +
+              (skipped ? ` ${t("importSkipped", skipped.toLocaleString())}` : "");
     } catch (error) {
-        status.textContent = `Couldn't read that file: ${error.message}`;
+        status.textContent = t("importError", error.message);
     }
 });
-
-async function loadBookmarksStatus() {
-    const response = await api.runtime.sendMessage({ type: "bookmarks-status" }).catch(() => null);
-    const status = response?.result;
-    const live = Boolean(status?.supported);
-    $("importUI").hidden = live;
-    $("liveSync").hidden = !live && status?.code !== "no-access";
-    if (status?.source === "api") {
-        $("liveSync").textContent =
-            `Synced live: Quick Access reads your Safari bookmarks directly (${status.count} found), so there's nothing to import. ` +
-            "“Add this page to Favorites” saves to Safari's Favorites folder.";
-    } else if (status?.source === "file") {
-        const readingList = status.readingList ? `, ${status.readingList} of them in your Reading List` : "";
-        $("liveSync").textContent =
-            `Synced: Quick Access reads Safari's bookmarks file (${status.count} found${readingList}), so there's nothing to import. ` +
-            "Safari owns that file, so “Add this page to Favorites” keeps the page in Quick Access only.";
-    } else if (status?.code === "no-access") {
-        $("liveSync").textContent =
-            "Give Quick Access Full Disk Access (see Safari history above) and it reads your bookmarks and Reading List directly. Or import them once:";
-    }
-}
 
 loadSettings().then(loadHistoryStatus);
 loadBookmarksStatus();

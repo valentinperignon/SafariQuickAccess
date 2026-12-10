@@ -3,6 +3,17 @@
 
     const api = globalThis.browser ?? globalThis.chrome;
 
+    /** Localized text from _locales/<language>/messages.json; {0}, {1}… are replaced by the arguments. */
+    const t = (key, ...args) => {
+        let message = "";
+        try {
+            message = api.i18n.getMessage(key);
+        } catch {
+            // Disconnected from the extension after an update.
+        }
+        return (message || key).replace(/\{(\d+)\}/g, (_, i) => args[i] ?? "");
+    };
+
     const isToggleShortcut = (e) =>
         e.metaKey && !e.ctrlKey && !e.altKey && !e.shiftKey && (e.key?.toLowerCase() === "k" || e.code === "KeyK");
 
@@ -564,12 +575,13 @@ kbd {
         }
     }
 
-    const RELOAD_HINT = "Quick Access was updated. Reload this page (⌘R) to reconnect it.";
+    // Read now: once the extension is updated under this page, its messages can't be looked up anymore.
+    const RELOAD_HINT = t("reloadHint");
 
     async function send(msg) {
         if (!extensionAlive()) throw new Error(RELOAD_HINT);
         const response = await api.runtime.sendMessage(msg);
-        if (!response?.ok) throw new Error(response?.error ?? "No response from extension");
+        if (!response?.ok) throw new Error(response?.error ?? t("errorNoResponse"));
         return response.result;
     }
 
@@ -614,7 +626,7 @@ kbd {
 
         input = el("input", {
             type: "text",
-            placeholder: "Search tabs, favorites, history or the web…",
+            placeholder: t("searchPlaceholder"),
             spellcheck: "false",
             autocomplete: "off",
             autocapitalize: "off",
@@ -626,11 +638,11 @@ kbd {
         const footer = el(
             "div",
             { class: "footer" },
-            el("span", {}, el("kbd", {}, "↑↓"), "navigate"),
-            el("span", {}, el("kbd", {}, "↵"), "open"),
-            el("span", {}, el("kbd", {}, "⌘⌥↵"), "new tab"),
+            el("span", {}, el("kbd", {}, "↑↓"), t("footerNavigate")),
+            el("span", {}, el("kbd", {}, "↵"), t("footerOpen")),
+            el("span", {}, el("kbd", {}, "⌘⌥↵"), t("footerNewTab")),
             el("span", { class: "spacer" }),
-            el("span", {}, el("kbd", {}, "esc"), "close")
+            el("span", {}, el("kbd", {}, "esc"), t("footerClose"))
         );
 
         sheet = el("div", { class: "sheet glass" }, results, footer);
@@ -779,29 +791,29 @@ kbd {
             icon: siteIcon(tab.url, tab.title),
             title: tab.title,
             subtitle: prettyUrl(tab.url),
-            badge: "Switch to tab",
+            badge: t("badgeSwitchToTab"),
             run: (newTab) => (newTab ? openUrl(tab.url, true) : switchTab(tab)),
         });
         const bookmarkItem = (fav) => ({
             icon: siteIcon(fav.url, fav.title),
             title: fav.title,
             subtitle: prettyUrl(fav.url),
-            badge: fav.readingList ? "Reading List" : "Bookmark",
+            badge: t(fav.readingList ? "badgeReadingList" : "badgeBookmark"),
             run: (newTab) => openUrl(fav.url, newTab),
         });
         const historyItem = (page) => ({
             icon: siteIcon(page.url, page.title),
             title: page.title,
             subtitle: prettyUrl(page.url),
-            badge: "History",
+            badge: t("badgeHistory"),
             run: (newTab) => openUrl(page.url, newTab),
         });
 
         if (!tokens.length) {
             const tabs = data.tabs.slice(0, MAX_TABS_WHEN_EMPTY);
-            if (tabs.length) sections.push({ title: "Open tabs", items: tabs.map(tabItem) });
+            if (tabs.length) sections.push({ title: t("sectionOpenTabs"), items: tabs.map(tabItem) });
             const favorites = data.favorites.slice(0, MAX_FAVORITES_WHEN_EMPTY);
-            if (favorites.length) sections.push({ title: "Favorites", items: favorites.map(bookmarkItem) });
+            if (favorites.length) sections.push({ title: t("sectionFavorites"), items: favorites.map(bookmarkItem) });
         } else {
             const q = tokens.join(" ");
             const shown = new Set();
@@ -811,9 +823,9 @@ kbd {
             const url = asUrl(query);
             const site = url ? null : siteShortcut(q);
             if (url) {
-                topHit = { icon: glyphIcon("globe"), title: `Open ${prettyUrl(url)}`, subtitle: url, badge: "URL", run: (newTab) => openUrl(url, newTab) };
+                topHit = { icon: glyphIcon("globe"), title: t("openUrl", prettyUrl(url)), subtitle: url, badge: t("badgeUrl"), run: (newTab) => openUrl(url, newTab) };
             } else if (site) {
-                topHit = { icon: siteIcon(site.url, site.host), title: site.host, subtitle: site.url, badge: "Open site", run: (newTab) => openUrl(site.url, newTab) };
+                topHit = { icon: siteIcon(site.url, site.host), title: site.host, subtitle: site.url, badge: t("badgeOpenSite"), run: (newTab) => openUrl(site.url, newTab) };
                 shown.add(site.url);
             } else {
                 const [tab] = rank(data.tabs, tokens, 1, shown);
@@ -835,7 +847,7 @@ kbd {
                     shown.add(best.entry.url);
                 }
             }
-            if (topHit) sections.push({ title: "Top hit", items: [topHit] });
+            if (topHit) sections.push({ title: t("sectionTopHit"), items: [topHit] });
 
             // 2. The search engine, right after the top hit.
             const engine = data.engine ?? { name: "Google", url: "https://www.google.com/search?q=%s" };
@@ -849,35 +861,35 @@ kbd {
                     icon: glyphIcon("search"),
                     title: s,
                     highlightTokens: i === 0 ? [] : tokens,
-                    badge: i === 0 ? `Search ${engine.name}` : "",
+                    badge: i === 0 ? t("badgeSearchEngine", engine.name) : "",
                     run: (newTab) => openUrl(engine.url.replace("%s", encodeURIComponent(s)), newTab),
                 })),
             });
 
             // 3. Tabs and bookmarks, a few per site.
             const tabs = rank(data.tabs, tokens, MAX_PER_SECTION, shown);
-            if (tabs.length) sections.push({ title: "Open tabs", items: tabs.map(tabItem) });
+            if (tabs.length) sections.push({ title: t("sectionOpenTabs"), items: tabs.map(tabItem) });
             const favorites = rank(data.favorites, tokens, MAX_PER_SECTION, shown);
-            if (favorites.length) sections.push({ title: "Bookmarks", items: favorites.map(bookmarkItem) });
+            if (favorites.length) sections.push({ title: t("sectionBookmarks"), items: favorites.map(bookmarkItem) });
 
             // 4. History: pages you visited that aren't already an open tab or a bookmark.
             if (data.history?.length) {
                 const known = new Set([...shown, ...data.tabs.map((t) => t.url), ...data.favorites.map((f) => f.url)]);
                 const pages = rank(data.history, tokens, MAX_PER_SECTION, known);
-                if (pages.length) sections.push({ title: "History", items: pages.map(historyItem) });
+                if (pages.length) sections.push({ title: t("sectionHistory"), items: pages.map(historyItem) });
             }
         }
 
         const actions = [
             isFavorite
-                ? { icon: glyphIcon("starOff"), title: "Remove this page from Favorites", run: () => toggleFavorite(false) }
-                : { icon: glyphIcon("star"), title: "Add this page to Favorites", run: () => toggleFavorite(true) },
-            { icon: glyphIcon("gear"), title: "Quick Access Settings…", run: () => send({ type: "open-options" }).then(close) },
+                ? { icon: glyphIcon("starOff"), title: t("actionRemoveFavorite"), run: () => toggleFavorite(false) }
+                : { icon: glyphIcon("star"), title: t("actionAddFavorite"), run: () => toggleFavorite(true) },
+            { icon: glyphIcon("gear"), title: t("actionSettings"), run: () => send({ type: "open-options" }).then(close) },
         ];
         const matchingActions = tokens.length
             ? actions.filter((a) => tokens.every((t) => a.title.toLowerCase().includes(t)))
             : actions;
-        if (matchingActions.length) sections.push({ title: "Actions", items: matchingActions });
+        if (matchingActions.length) sections.push({ title: t("sectionActions"), items: matchingActions });
 
         return { sections, tokens };
     }
@@ -944,7 +956,7 @@ kbd {
             await item.run(newTab);
         } catch (error) {
             console.warn("[Quick Access]", error);
-            showError(`Couldn't ${newTab ? "open a new tab" : "open that"}: ${error?.message ?? error}`);
+            showError(t(newTab ? "errorOpenNewTab" : "errorOpen", error?.message ?? error));
         }
     }
 

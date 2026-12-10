@@ -1,0 +1,206 @@
+{
+    "extDescription": {
+        "message": "Premi ⌘K in qualsiasi pagina per cercare tra i pannelli aperti, i segnalibri, la cronologia o sul web."
+    },
+    "actionTitle": {
+        "message": "Quick Access (⌘K)"
+    },
+    "searchPlaceholder": {
+        "message": "Cerca tra pannelli, segnalibri, cronologia o sul web…"
+    },
+    "footerNavigate": {
+        "message": "naviga"
+    },
+    "footerOpen": {
+        "message": "apri"
+    },
+    "footerNewTab": {
+        "message": "nuovo pannello"
+    },
+    "footerClose": {
+        "message": "chiudi"
+    },
+    "sectionTopHit": {
+        "message": "Risultato migliore"
+    },
+    "sectionOpenTabs": {
+        "message": "Pannelli aperti"
+    },
+    "sectionFavorites": {
+        "message": "Preferiti"
+    },
+    "sectionBookmarks": {
+        "message": "Segnalibri"
+    },
+    "sectionHistory": {
+        "message": "Cronologia"
+    },
+    "sectionActions": {
+        "message": "Azioni"
+    },
+    "badgeSwitchToTab": {
+        "message": "Vai al pannello"
+    },
+    "badgeBookmark": {
+        "message": "Segnalibro"
+    },
+    "badgeReadingList": {
+        "message": "Elenco lettura"
+    },
+    "badgeHistory": {
+        "message": "Cronologia"
+    },
+    "badgeUrl": {
+        "message": "URL"
+    },
+    "badgeOpenSite": {
+        "message": "Apri il sito"
+    },
+    "badgeSearchEngine": {
+        "message": "Cerca su {0}"
+    },
+    "openUrl": {
+        "message": "Apri {0}"
+    },
+    "actionAddFavorite": {
+        "message": "Aggiungi questa pagina ai Preferiti"
+    },
+    "actionRemoveFavorite": {
+        "message": "Rimuovi questa pagina dai Preferiti"
+    },
+    "actionSettings": {
+        "message": "Impostazioni di Quick Access…"
+    },
+    "reloadHint": {
+        "message": "Quick Access è stato aggiornato. Ricarica questa pagina (⌘R) per ricollegarlo."
+    },
+    "errorNoResponse": {
+        "message": "Nessuna risposta dall’estensione"
+    },
+    "errorOpen": {
+        "message": "Impossibile aprire: {0}"
+    },
+    "errorOpenNewTab": {
+        "message": "Impossibile aprire un nuovo pannello: {0}"
+    },
+    "customEngineName": {
+        "message": "Ricerca"
+    },
+    "optionsTitle": {
+        "message": "Impostazioni di Quick Access"
+    },
+    "optionsIntro": {
+        "message": "Premi `⌘` `K` in qualsiasi pagina web per cercare tra i pannelli aperti, i segnalibri, la cronologia e sul web."
+    },
+    "settingsHeading": {
+        "message": "Ricerca"
+    },
+    "engineLabel": {
+        "message": "Motore di ricerca"
+    },
+    "engineHint": {
+        "message": "Usato quando premi ↵ su una ricerca e per i suggerimenti."
+    },
+    "engineCustom": {
+        "message": "Personalizzato…"
+    },
+    "customEngineHint": {
+        "message": "Inserisci %s al posto dei termini di ricerca."
+    },
+    "customEngineInvalid": {
+        "message": "Serve un indirizzo web che contenga %s. Nel frattempo viene usato Google."
+    },
+    "suggestionsLabel": {
+        "message": "Mostra suggerimenti durante la digitazione"
+    },
+    "suggestionsHint": {
+        "message": "Ciò che scrivi viene inviato a {0} per ottenere suggerimenti. Disattiva l’opzione per cercare solo premendo ↵."
+    },
+    "suggestionsUnavailable": {
+        "message": "{0} non offre suggerimenti: Quick Access cerca quando premi ↵."
+    },
+    "suggestionsUnavailableCustom": {
+        "message": "Un motore personalizzato non offre suggerimenti: Quick Access cerca quando premi ↵."
+    },
+    "historyHeading": {
+        "message": "Cronologia di Safari"
+    },
+    "historyLabel": {
+        "message": "Cerca nella mia cronologia di Safari"
+    },
+    "historyHint": {
+        "message": "Quick Access legge il file della cronologia di Safari su questo Mac. Nulla lascia il tuo Mac."
+    },
+    "historyReading": {
+        "message": "Lettura della cronologia di Safari…"
+    },
+    "historyFound": {
+        "message": "Ricerca in {0} pagine della tua cronologia di Safari."
+    },
+    "historyNoAccess": {
+        "message": "Quick Access non può ancora leggere la cronologia di Safari."
+    },
+    "historyError": {
+        "message": "Impossibile leggere la cronologia di Safari: {0}"
+    },
+    "fullDiskAccessIntro": {
+        "message": "macOS protegge la cronologia e i segnalibri di Safari, quindi Quick Access ha bisogno dell’**Accesso completo al disco**:"
+    },
+    "fullDiskAccessStep1": {
+        "message": "Apri **Impostazioni di Sistema ▸ Privacy e sicurezza ▸ Accesso completo al disco**."
+    },
+    "fullDiskAccessStep2": {
+        "message": "Fai clic su **+**, scegli **Quick Access** in Applicazioni e attivalo."
+    },
+    "fullDiskAccessStep3": {
+        "message": "Torna qui e fai clic su **Controlla di nuovo**."
+    },
+    "fullDiskAccessAppButton": {
+        "message": "L’app Quick Access ha un pulsante che apre quella pagina."
+    },
+    "checkAgain": {
+        "message": "Controlla di nuovo"
+    },
+    "bookmarksHeading": {
+        "message": "Segnalibri di Safari"
+    },
+    "bookmarksSyncedApi": {
+        "message": "Sincronizzati in tempo reale: Quick Access legge direttamente i segnalibri di Safari ({0} trovati). «Aggiungi questa pagina ai Preferiti» la salva nei Preferiti di Safari."
+    },
+    "bookmarksSyncedFile": {
+        "message": "Sincronizzati: Quick Access legge il file dei segnalibri di Safari ({0} trovati). Quel file appartiene a Safari, quindi «Aggiungi questa pagina ai Preferiti» la salva solo in Quick Access."
+    },
+    "bookmarksSyncedFileWithReadingList": {
+        "message": "Sincronizzati: Quick Access legge il file dei segnalibri di Safari ({0} trovati, di cui {1} nell’elenco lettura). Quel file appartiene a Safari, quindi «Aggiungi questa pagina ai Preferiti» la salva solo in Quick Access."
+    },
+    "bookmarksNoAccess": {
+        "message": "Concedi a Quick Access l’Accesso completo al disco (vedi Cronologia di Safari qui sopra) e leggerà direttamente segnalibri ed elenco lettura. Oppure importali una volta:"
+    },
+    "importIntro": {
+        "message": "Safari non permette a Quick Access di leggere i segnalibri, quindi importali una volta: in Safari scegli **File ▸ Esporta ▸ Segnalibri…**, poi seleziona quel file qui."
+    },
+    "importButton": {
+        "message": "Scegli il file dei segnalibri…"
+    },
+    "importFavoritesOnly": {
+        "message": "Solo la cartella Preferiti"
+    },
+    "importedOne": {
+        "message": "1 segnalibro importato."
+    },
+    "importedMany": {
+        "message": "{0} segnalibri importati."
+    },
+    "importSkipped": {
+        "message": "{0} erano già presenti."
+    },
+    "importNoFavoritesFolder": {
+        "message": "Nessuna cartella Preferiti in quel file. Disattiva «Solo la cartella Preferiti» per importare tutto."
+    },
+    "importNothingFound": {
+        "message": "Nessun segnalibro trovato in quel file."
+    },
+    "importError": {
+        "message": "Impossibile leggere quel file: {0}"
+    }
+}

@@ -64,6 +64,7 @@
           "children": [
             { "path": "../../Extension/background.js", "target-membership": [ "Quick Access Extension/resources" ] },
             { "path": "../../Extension/images", "target-membership": [ "Quick Access Extension/resources" ] },
+            { "path": "../../Extension/_locales", "target-membership": [ "Quick Access Extension/resources" ] },
             { "path": "../../Extension/options.js", "target-membership": [ "Quick Access Extension/resources" ] },
             { "path": "../../Extension/manifest.json", "target-membership": [ "Quick Access Extension/resources" ] },
             { "path": "../../Extension/options.html", "target-membership": [ "Quick Access Extension/resources" ] },

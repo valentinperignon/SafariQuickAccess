@@ -1,0 +1,206 @@
+{
+    "extDescription": {
+        "message": "Appuyez sur ⌘K sur n’importe quelle page pour chercher dans vos onglets ouverts, vos signets, votre historique ou sur le web."
+    },
+    "actionTitle": {
+        "message": "Quick Access (⌘K)"
+    },
+    "searchPlaceholder": {
+        "message": "Chercher dans les onglets, signets, historique ou sur le web…"
+    },
+    "footerNavigate": {
+        "message": "naviguer"
+    },
+    "footerOpen": {
+        "message": "ouvrir"
+    },
+    "footerNewTab": {
+        "message": "nouvel onglet"
+    },
+    "footerClose": {
+        "message": "fermer"
+    },
+    "sectionTopHit": {
+        "message": "Meilleur résultat"
+    },
+    "sectionOpenTabs": {
+        "message": "Onglets ouverts"
+    },
+    "sectionFavorites": {
+        "message": "Favoris"
+    },
+    "sectionBookmarks": {
+        "message": "Signets"
+    },
+    "sectionHistory": {
+        "message": "Historique"
+    },
+    "sectionActions": {
+        "message": "Actions"
+    },
+    "badgeSwitchToTab": {
+        "message": "Aller à l’onglet"
+    },
+    "badgeBookmark": {
+        "message": "Signet"
+    },
+    "badgeReadingList": {
+        "message": "Liste de lecture"
+    },
+    "badgeHistory": {
+        "message": "Historique"
+    },
+    "badgeUrl": {
+        "message": "URL"
+    },
+    "badgeOpenSite": {
+        "message": "Ouvrir le site"
+    },
+    "badgeSearchEngine": {
+        "message": "Chercher sur {0}"
+    },
+    "openUrl": {
+        "message": "Ouvrir {0}"
+    },
+    "actionAddFavorite": {
+        "message": "Ajouter cette page aux Favoris"
+    },
+    "actionRemoveFavorite": {
+        "message": "Retirer cette page des Favoris"
+    },
+    "actionSettings": {
+        "message": "Réglages de Quick Access…"
+    },
+    "reloadHint": {
+        "message": "Quick Access a été mis à jour. Rechargez cette page (⌘R) pour le reconnecter."
+    },
+    "errorNoResponse": {
+        "message": "Pas de réponse de l’extension"
+    },
+    "errorOpen": {
+        "message": "Impossible d’ouvrir : {0}"
+    },
+    "errorOpenNewTab": {
+        "message": "Impossible d’ouvrir un nouvel onglet : {0}"
+    },
+    "customEngineName": {
+        "message": "Recherche"
+    },
+    "optionsTitle": {
+        "message": "Réglages de Quick Access"
+    },
+    "optionsIntro": {
+        "message": "Appuyez sur `⌘` `K` sur n’importe quelle page web pour chercher dans vos onglets ouverts, vos signets, votre historique et sur le web."
+    },
+    "settingsHeading": {
+        "message": "Recherche"
+    },
+    "engineLabel": {
+        "message": "Moteur de recherche"
+    },
+    "engineHint": {
+        "message": "Utilisé quand vous appuyez sur ↵ sur une recherche, et pour les suggestions."
+    },
+    "engineCustom": {
+        "message": "Personnalisé…"
+    },
+    "customEngineHint": {
+        "message": "Mettez %s à la place des termes recherchés."
+    },
+    "customEngineInvalid": {
+        "message": "Il faut une adresse web contenant %s. En attendant, Google est utilisé."
+    },
+    "suggestionsLabel": {
+        "message": "Afficher des suggestions pendant la saisie"
+    },
+    "suggestionsHint": {
+        "message": "Ce que vous tapez est envoyé à {0} pour obtenir des suggestions. Désactivez cette option pour ne chercher qu’en appuyant sur ↵."
+    },
+    "suggestionsUnavailable": {
+        "message": "{0} ne propose pas de suggestions : Quick Access cherche quand vous appuyez sur ↵."
+    },
+    "suggestionsUnavailableCustom": {
+        "message": "Un moteur personnalisé ne propose pas de suggestions : Quick Access cherche quand vous appuyez sur ↵."
+    },
+    "historyHeading": {
+        "message": "Historique de Safari"
+    },
+    "historyLabel": {
+        "message": "Chercher dans mon historique Safari"
+    },
+    "historyHint": {
+        "message": "Quick Access lit le fichier d’historique de Safari sur ce Mac. Rien ne quitte votre Mac."
+    },
+    "historyReading": {
+        "message": "Lecture de l’historique de Safari…"
+    },
+    "historyFound": {
+        "message": "Recherche dans {0} pages de votre historique Safari."
+    },
+    "historyNoAccess": {
+        "message": "Quick Access ne peut pas encore lire l’historique de Safari."
+    },
+    "historyError": {
+        "message": "Impossible de lire l’historique de Safari : {0}"
+    },
+    "fullDiskAccessIntro": {
+        "message": "macOS protège l’historique et les signets de Safari : Quick Access a besoin de l’**Accès complet au disque** :"
+    },
+    "fullDiskAccessStep1": {
+        "message": "Ouvrez **Réglages Système ▸ Confidentialité et sécurité ▸ Accès complet au disque**."
+    },
+    "fullDiskAccessStep2": {
+        "message": "Cliquez sur **+**, choisissez **Quick Access** dans Applications et activez-le."
+    },
+    "fullDiskAccessStep3": {
+        "message": "Revenez ici et cliquez sur **Vérifier à nouveau**."
+    },
+    "fullDiskAccessAppButton": {
+        "message": "L’app Quick Access a un bouton qui ouvre cette page."
+    },
+    "checkAgain": {
+        "message": "Vérifier à nouveau"
+    },
+    "bookmarksHeading": {
+        "message": "Signets de Safari"
+    },
+    "bookmarksSyncedApi": {
+        "message": "Synchronisés en direct : Quick Access lit directement vos signets Safari ({0} trouvés). « Ajouter cette page aux Favoris » enregistre dans les Favoris de Safari."
+    },
+    "bookmarksSyncedFile": {
+        "message": "Synchronisés : Quick Access lit le fichier de signets de Safari ({0} trouvés). Ce fichier appartient à Safari : « Ajouter cette page aux Favoris » la garde seulement dans Quick Access."
+    },
+    "bookmarksSyncedFileWithReadingList": {
+        "message": "Synchronisés : Quick Access lit le fichier de signets de Safari ({0} trouvés, dont {1} dans votre liste de lecture). Ce fichier appartient à Safari : « Ajouter cette page aux Favoris » la garde seulement dans Quick Access."
+    },
+    "bookmarksNoAccess": {
+        "message": "Donnez l’Accès complet au disque à Quick Access (voir Historique de Safari ci-dessus) et il lira directement vos signets et votre liste de lecture. Ou importez-les une fois :"
+    },
+    "importIntro": {
+        "message": "Safari ne laisse pas Quick Access lire vos signets : importez-les une fois. Dans Safari, choisissez **Fichier ▸ Exporter ▸ Signets…**, puis sélectionnez ce fichier ici."
+    },
+    "importButton": {
+        "message": "Choisir le fichier de signets…"
+    },
+    "importFavoritesOnly": {
+        "message": "Seulement le dossier Favoris"
+    },
+    "importedOne": {
+        "message": "1 signet importé."
+    },
+    "importedMany": {
+        "message": "{0} signets importés."
+    },
+    "importSkipped": {
+        "message": "{0} étaient déjà là."
+    },
+    "importNoFavoritesFolder": {
+        "message": "Pas de dossier Favoris dans ce fichier. Désactivez « Seulement le dossier Favoris » pour tout importer."
+    },
+    "importNothingFound": {
+        "message": "Aucun signet trouvé dans ce fichier."
+    },
+    "importError": {
+        "message": "Impossible de lire ce fichier : {0}"
+    }
+}

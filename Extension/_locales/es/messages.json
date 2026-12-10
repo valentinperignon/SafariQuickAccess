@@ -202,5 +202,11 @@
     },
     "importError": {
         "message": "No se ha podido leer ese archivo: {0}"
+    },
+    "newTabTitle": {
+        "message": "Nueva pestaña"
+    },
+    "footerClear": {
+        "message": "borrar"
     }
 }

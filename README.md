@@ -14,6 +14,7 @@ Jump to any open tab, open a bookmark or search the web without leaving the keyb
 ## Features
 
 - **⌘K on any page** opens a floating search bar in the Liquid Glass style of macOS 26 and later, with a spring animation like Spotlight's.
+- **A new tab page** with the same search, ready to type: ⌘T, then type. With nothing typed, it shows your Favorites and recent tabs. Switching to a tab closes the empty new tab.
 - **Open tabs** from every window. With nothing typed, they're listed most recent first, so ⌘K ↵ jumps back to your previous tab.
 - **Your Safari bookmarks and Reading List**, read live (Favorites folder first). No export or sync step.
 - **Your Safari history**, read from Safari's own history file (needs Full Disk Access, see [History](#history)). Sites you visit often rank higher.
@@ -98,7 +99,7 @@ You can turn history off in the same section. Full Disk Access isn't limited to 
 
 ## Limitations
 
-- Safari doesn't run extensions on its Start Page, empty tabs or `safari-*` pages, so ⌘K does nothing there.
+- Safari doesn't run extensions on its Start Page, empty tabs or `safari-*` pages, so ⌘K does nothing there. The new tab page replaces the Start Page for new tabs. If Safari still shows its own, choose Quick Access under Safari ▸ Settings ▸ General ▸ *New tabs open with*.
 - Quick Access catches ⌘K before the page does, so it replaces a site's own ⌘K (GitHub, Slack, Notion…).
 - Extensions that intercept shortcuts, such as StopTheMadness, can block some key combinations inside the overlay.
 
@@ -107,6 +108,7 @@ You can turn history off in the same section. Full Disk Access isn't limited to 
 ```
 Extension/            Web extension, the part you edit
   content.js          The ⌘K overlay: UI, search ranking, keyboard, animations
+  newtab.html         New tab page: a wallpaper, then content.js in new tab mode
   background.js       Tabs, bookmarks, history, search engines and suggestions, site icons
   options.*           Settings page
   manifest.json

@@ -14,6 +14,10 @@
         return (message || key).replace(/\{(\d+)\}/g, (_, i) => args[i] ?? "");
     };
 
+    // Loaded by newtab.html (the extension's new tab page) rather than injected into a site:
+    // the palette is the page, always open, and Escape clears it instead of closing.
+    const NEW_TAB = document.documentElement?.dataset.quickAccess === "newtab"; // no <html> yet at document_start
+
     const isToggleShortcut = (e) =>
         e.metaKey && !e.ctrlKey && !e.altKey && !e.shiftKey && (e.key?.toLowerCase() === "k" || e.code === "KeyK");
 
@@ -35,8 +39,8 @@
     const MAX_PER_SECTION = 5;
     const MAX_PER_HOST = 2;
     const MAX_SUGGESTIONS = 3;
-    const MAX_FAVORITES_WHEN_EMPTY = 8;
-    const MAX_TABS_WHEN_EMPTY = 50;
+    const MAX_FAVORITES_WHEN_EMPTY = NEW_TAB ? 12 : 8;
+    const MAX_TABS_WHEN_EMPTY = NEW_TAB ? 8 : 50;
     const SUGGEST_DELAY_MS = 120;
 
     // -----------------------------------------------------------------------
@@ -94,6 +98,10 @@
     }
     .scrim { background: radial-gradient(ellipse 80% 60% at 50% 30%, rgba(0, 0, 0, 0.12), rgba(0, 0, 0, 0.3)); }
 }
+
+/* New tab page: a bit lower, no dimming (the page itself is the background). */
+.root.newtab { padding-top: 22vh; }
+.root.newtab .scrim { display: none; }
 
 /* Dimming behind the panel: its own layer, so fading it never touches the glass. */
 .scrim {
@@ -642,7 +650,7 @@ kbd {
             el("span", {}, el("kbd", {}, "↵"), t("footerOpen")),
             el("span", {}, el("kbd", {}, "⌘⌥↵"), t("footerNewTab")),
             el("span", { class: "spacer" }),
-            el("span", {}, el("kbd", {}, "esc"), t("footerClose"))
+            el("span", {}, el("kbd", {}, "esc"), t(NEW_TAB ? "footerClear" : "footerClose"))
         );
 
         sheet = el("div", { class: "sheet glass" }, results, footer);
@@ -654,12 +662,13 @@ kbd {
         );
 
         scrim = el("div", { class: "scrim" });
-        const root = el("div", { class: "root" }, scrim, panel);
+        const root = el("div", { class: NEW_TAB ? "root newtab" : "root" }, scrim, panel);
         root.addEventListener("mousedown", (e) => {
-            if (!panel.contains(e.target)) {
-                e.preventDefault();
-                close();
-            }
+            if (panel.contains(e.target)) return;
+            e.preventDefault();
+            // On the new tab page there's nothing underneath to go back to: keep typing.
+            if (NEW_TAB) input.focus();
+            else close();
         });
         // Keep the page underneath from scrolling.
         root.addEventListener("wheel", (e) => {
@@ -714,6 +723,8 @@ kbd {
         // Draw the results once, when they're known, so nothing re-lays out mid-animation.
         try {
             data = await send({ type: "get-data" });
+            // Other new tab pages aren't worth switching to.
+            if (NEW_TAB) data.tabs = data.tabs.filter((tab) => !tab.url.startsWith(location.origin));
         } catch (error) {
             console.warn("[Quick Access]", error);
             if (!extensionAlive()) errorMessage = RELOAD_HINT;
@@ -722,6 +733,12 @@ kbd {
     }
 
     function close() {
+        if (NEW_TAB) {
+            // The new tab page can't close: start over instead.
+            input.value = "";
+            onInput();
+            return;
+        }
         if (!isOpen) return;
         isOpen = false;
         clearTimeout(suggestTimer);
@@ -786,6 +803,8 @@ kbd {
         const sections = [];
         const pageUrl = location.href;
         const isFavorite = data.favorites.some((f) => f.url === pageUrl);
+        // On the new tab page: favorites first, like Safari's Start Page, then recent tabs.
+        const emptyOrder = NEW_TAB ? ["favorites", "tabs"] : ["tabs", "favorites"];
 
         const tabItem = (tab) => ({
             icon: siteIcon(tab.url, tab.title),
@@ -810,10 +829,17 @@ kbd {
         });
 
         if (!tokens.length) {
-            const tabs = data.tabs.slice(0, MAX_TABS_WHEN_EMPTY);
-            if (tabs.length) sections.push({ title: t("sectionOpenTabs"), items: tabs.map(tabItem) });
-            const favorites = data.favorites.slice(0, MAX_FAVORITES_WHEN_EMPTY);
-            if (favorites.length) sections.push({ title: t("sectionFavorites"), items: favorites.map(bookmarkItem) });
+            for (const kind of emptyOrder) {
+                if (kind === "tabs") {
+                    const tabs = data.tabs.slice(0, MAX_TABS_WHEN_EMPTY);
+                    if (tabs.length) sections.push({ title: t("sectionOpenTabs"), items: tabs.map(tabItem) });
+                } else {
+                    // Favorites only (not the whole bookmarks menu or Reading List) when there are some.
+                    const inBar = data.favorites.filter((f) => f.inFavorites);
+                    const favorites = (inBar.length ? inBar : data.favorites).slice(0, MAX_FAVORITES_WHEN_EMPTY);
+                    if (favorites.length) sections.push({ title: t("sectionFavorites"), items: favorites.map(bookmarkItem) });
+                }
+            }
         } else {
             const q = tokens.join(" ");
             const shown = new Set();
@@ -881,11 +907,14 @@ kbd {
         }
 
         const actions = [
-            isFavorite
-                ? { icon: glyphIcon("starOff"), title: t("actionRemoveFavorite"), run: () => toggleFavorite(false) }
-                : { icon: glyphIcon("star"), title: t("actionAddFavorite"), run: () => toggleFavorite(true) },
+            // Nothing to add to favorites on the new tab page itself.
+            NEW_TAB
+                ? null
+                : isFavorite
+                    ? { icon: glyphIcon("starOff"), title: t("actionRemoveFavorite"), run: () => toggleFavorite(false) }
+                    : { icon: glyphIcon("star"), title: t("actionAddFavorite"), run: () => toggleFavorite(true) },
             { icon: glyphIcon("gear"), title: t("actionSettings"), run: () => send({ type: "open-options" }).then(close) },
-        ];
+        ].filter(Boolean);
         const matchingActions = tokens.length
             ? actions.filter((a) => tokens.every((t) => a.title.toLowerCase().includes(t)))
             : actions;
@@ -972,6 +1001,11 @@ kbd {
     // -----------------------------------------------------------------------
 
     async function openUrl(url, newTab) {
+        if (NEW_TAB && !newTab) {
+            // This tab becomes the page, and Back returns to the new tab page.
+            location.assign(url);
+            return;
+        }
         if (!extensionAlive()) {
             // Disconnected from the extension: open it the way the page itself would (still inside the key press).
             close();
@@ -985,6 +1019,12 @@ kbd {
 
     async function switchTab(tab) {
         await send({ type: "switch-tab", tabId: tab.id, windowId: tab.windowId });
+        if (NEW_TAB && api.tabs?.getCurrent) {
+            // Switching away from a new tab leaves it empty: close it, like Safari's Tab Overview does.
+            const current = await api.tabs.getCurrent();
+            if (current?.id !== undefined) await api.tabs.remove(current.id);
+            return;
+        }
         close();
     }
 
@@ -1063,7 +1103,8 @@ kbd {
         if (isToggleShortcut(e)) {
             e.preventDefault();
             e.stopImmediatePropagation();
-            toggle();
+            if (NEW_TAB) input.select();
+            else toggle();
             return;
         }
         if (!isOpen) return;
@@ -1101,6 +1142,32 @@ kbd {
     window.addEventListener("load", () => setTimeout(() => learnSiteIcon().catch(() => {}), 2000), { once: true });
 
     api.runtime.onMessage.addListener((msg) => {
-        if (msg?.type === "toggle-palette") toggle();
+        if (msg?.type === "toggle-palette" && !NEW_TAB) toggle();
     });
+
+    if (NEW_TAB) {
+        document.title = t("newTabTitle");
+        open();
+        input.autofocus = true;
+
+        // Whenever Safari hands this page the keyboard, put it in the search field.
+        const focusSearch = () => {
+            if (document.activeElement !== host) input.focus();
+        };
+        const proxy = document.getElementById("autofocus");
+        proxy?.addEventListener("focus", focusSearch);
+        proxy?.addEventListener("input", () => {
+            // Letters typed before the search field had focus.
+            input.value += proxy.value;
+            proxy.value = "";
+            input.focus();
+            onInput();
+        });
+        addEventListener("focus", focusSearch);
+        addEventListener("pageshow", focusSearch);
+        document.addEventListener("visibilitychange", () => {
+            if (!document.hidden) focusSearch();
+        });
+        focusSearch();
+    }
 })();

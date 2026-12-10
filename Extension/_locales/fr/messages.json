@@ -202,5 +202,11 @@
     },
     "importError": {
         "message": "Impossible de lire ce fichier : {0}"
+    },
+    "newTabTitle": {
+        "message": "Nouvel onglet"
+    },
+    "footerClear": {
+        "message": "effacer"
     }
 }

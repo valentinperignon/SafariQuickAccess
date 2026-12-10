@@ -202,5 +202,11 @@
     },
     "importError": {
         "message": "Impossibile leggere quel file: {0}"
+    },
+    "newTabTitle": {
+        "message": "Nuovo pannello"
+    },
+    "footerClear": {
+        "message": "cancella"
     }
 }

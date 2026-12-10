@@ -270,5 +270,13 @@
     "importError": {
         "message": "Couldn’t read that file: {0}",
         "description": "Status. {0}: details"
+    },
+    "newTabTitle": {
+        "message": "New Tab",
+        "description": "Title of the new tab page"
+    },
+    "footerClear": {
+        "message": "clear",
+        "description": "Footer hint next to esc, on the new tab page"
     }
 }

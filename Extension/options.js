@@ -2,13 +2,13 @@ const api = globalThis.browser ?? globalThis.chrome;
 
 const $ = (id) => document.getElementById(id);
 
-async function getFavourites() {
-    const { favourites = [] } = await api.storage.local.get("favourites");
-    return favourites;
+async function getFavorites() {
+    const { favorites = [] } = await api.storage.local.get("favorites");
+    return favorites;
 }
 
-async function setFavourites(favourites) {
-    await api.storage.local.set({ favourites });
+async function setFavorites(favorites) {
+    await api.storage.local.set({ favorites });
 }
 
 // ---------------------------------------------------------------------------
@@ -112,19 +112,19 @@ $("historyCheck").addEventListener("click", () => {
 });
 
 // ---------------------------------------------------------------------------
-// Favourites list
+// Favorites list
 // ---------------------------------------------------------------------------
 
 async function renderList() {
-    const favourites = await getFavourites();
+    const favorites = await getFavorites();
     const filter = $("filter").value.trim().toLowerCase();
     const shown = filter
-        ? favourites.filter((f) => `${f.title} ${f.url} ${f.folder ?? ""}`.toLowerCase().includes(filter))
-        : favourites;
+        ? favorites.filter((f) => `${f.title} ${f.url} ${f.folder ?? ""}`.toLowerCase().includes(filter))
+        : favorites;
 
-    $("count").textContent = favourites.length ? `(${favourites.length})` : "";
-    $("empty").hidden = favourites.length > 0;
-    $("clear").hidden = favourites.length === 0;
+    $("count").textContent = favorites.length ? `(${favorites.length})` : "";
+    $("empty").hidden = favorites.length > 0;
+    $("clear").hidden = favorites.length === 0;
 
     $("list").replaceChildren(
         ...shown.map((fav) => {
@@ -153,7 +153,7 @@ async function renderList() {
             remove.className = "link danger";
             remove.textContent = "Remove";
             remove.addEventListener("click", async () => {
-                await setFavourites((await getFavourites()).filter((f) => f.url !== fav.url));
+                await setFavorites((await getFavorites()).filter((f) => f.url !== fav.url));
             });
             li.append(remove);
             return li;
@@ -175,21 +175,21 @@ $("add").addEventListener("submit", async (e) => {
         return;
     }
     const title = $("addTitle").value.trim() || url.replace(/^https?:\/\/(www\.)?/, "");
-    const favourites = (await getFavourites()).filter((f) => f.url !== url);
-    await setFavourites([{ url, title, addedAt: Date.now() }, ...favourites]);
+    const favorites = (await getFavorites()).filter((f) => f.url !== url);
+    await setFavorites([{ url, title, addedAt: Date.now() }, ...favorites]);
     $("add").reset();
 });
 $("addUrl").addEventListener("input", () => $("addUrl").setCustomValidity(""));
 
 $("clear").addEventListener("click", async () => {
-    if (confirm("Remove all favourites?")) await setFavourites([]);
+    if (confirm("Remove all favorites?")) await setFavorites([]);
 });
 
 // ---------------------------------------------------------------------------
 // Import Safari's exported Bookmarks.html (Netscape bookmark format)
 // ---------------------------------------------------------------------------
 
-function parseBookmarks(html, favouritesOnly) {
+function parseBookmarks(html, favoritesOnly) {
     const doc = new DOMParser().parseFromString(html, "text/html");
     const bookmarks = [];
 
@@ -205,8 +205,9 @@ function parseBookmarks(html, favouritesOnly) {
             if (heading?.tagName === "DT") heading = heading.querySelector(":scope > h3");
             if (heading?.tagName === "H3") folders.unshift(heading.textContent.trim());
         }
-        const isFavourites = folders.some((f) => /^(favorites|favourites|favoris|favoriten|preferiti|favoritos|bookmarksbar)$/i.test(f));
-        if (favouritesOnly && !isFavourites) continue;
+        // Safari names the folder in its own language ("Favourites" in British English).
+        const isFavorites = folders.some((f) => /^(favorites|favourites|favoris|favoriten|preferiti|favoritos|bookmarksbar)$/i.test(f));
+        if (favoritesOnly && !isFavorites) continue;
 
         bookmarks.push({ url, title: link.textContent.trim() || url, folder: folders.join(" ▸ "), addedAt: Date.now() });
     }
@@ -220,15 +221,15 @@ $("import").addEventListener("change", async (e) => {
 
     const status = $("importStatus");
     try {
-        const imported = parseBookmarks(await file.text(), $("favouritesOnly").checked);
-        const favourites = await getFavourites();
-        const known = new Set(favourites.map((f) => f.url));
+        const imported = parseBookmarks(await file.text(), $("favoritesOnly").checked);
+        const favorites = await getFavorites();
+        const known = new Set(favorites.map((f) => f.url));
         const fresh = imported.filter((b) => !known.has(b.url) && known.add(b.url));
-        await setFavourites([...favourites, ...fresh]);
+        await setFavorites([...favorites, ...fresh]);
         status.textContent = imported.length
             ? `Imported ${fresh.length} bookmark${fresh.length === 1 ? "" : "s"}` +
               (imported.length > fresh.length ? ` (${imported.length - fresh.length} already there).` : ".")
-            : $("favouritesOnly").checked
+            : $("favoritesOnly").checked
                 ? "No “Favorites” folder found in that file. Untick “Only the Favorites folder” to import everything."
                 : "No bookmarks found in that file.";
     } catch (error) {
@@ -237,7 +238,7 @@ $("import").addEventListener("change", async (e) => {
 });
 
 api.storage.onChanged.addListener((changes, area) => {
-    if (area === "local" && changes.favourites) renderList();
+    if (area === "local" && changes.favorites) renderList();
 });
 
 async function loadBookmarksStatus() {
@@ -246,16 +247,16 @@ async function loadBookmarksStatus() {
     const live = Boolean(status?.supported);
     $("importUI").hidden = live;
     $("liveSync").hidden = !live && status?.code !== "no-access";
-    $("listTitle").firstChild.textContent = live ? "Extra favourites " : "Favourites ";
+    $("listTitle").firstChild.textContent = live ? "Extra favorites " : "Favorites ";
     if (status?.source === "api") {
         $("liveSync").textContent =
             `Synced live: Quick Access reads your Safari bookmarks directly (${status.count} found), so there's nothing to import. ` +
-            "“Add this page to Favourites” saves to Safari's Favorites folder.";
+            "“Add this page to Favorites” saves to Safari's Favorites folder.";
     } else if (status?.source === "file") {
         const readingList = status.readingList ? `, ${status.readingList} of them in your Reading List` : "";
         $("liveSync").textContent =
             `Synced: Quick Access reads Safari's bookmarks file (${status.count} found${readingList}), so there's nothing to import. ` +
-            "Safari owns that file, so “Add this page to Favourites” saves to the list below instead.";
+            "Safari owns that file, so “Add this page to Favorites” saves to the list below instead.";
     } else if (status?.code === "no-access") {
         $("liveSync").textContent =
             "Give Quick Access Full Disk Access (see Safari history above) and it reads your bookmarks and Reading List directly. Or import them once:";

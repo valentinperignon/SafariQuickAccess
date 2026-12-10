@@ -71,11 +71,11 @@ Quick Access isn't on the App Store, so you build it yourself. You need Xcode an
 
 ## Bookmarks
 
-When Safari provides the `browser.bookmarks` extension API, Quick Access reads your bookmarks directly. *Add this page to Favourites* (in the ⌘K actions) then saves to Safari's Favorites folder.
+When Safari provides the `browser.bookmarks` extension API, Quick Access reads your bookmarks directly. *Add this page to Favorites* (in the ⌘K actions) then saves to Safari's Favorites folder.
 
-On a Safari without that API, Quick Access reads Safari's bookmarks file (`~/Library/Safari/Bookmarks.plist`) instead, Reading List included. Like history, that needs [Full Disk Access](#history). Safari owns that file, so *Add this page to Favourites* then saves to Quick Access's own list.
+On a Safari without that API, Quick Access reads Safari's bookmarks file (`~/Library/Safari/Bookmarks.plist`) instead, Reading List included. Like history, that needs [Full Disk Access](#history). Safari owns that file, so *Add this page to Favorites* then saves to Quick Access's own list.
 
-Without Full Disk Access, you can import Safari's export (File ▸ Export ▸ Bookmarks…) from the settings page (⌘K ▸ *Manage Favourites & Settings…*).
+Without Full Disk Access, you can import Safari's export (File ▸ Export ▸ Bookmarks…) from the settings page (⌘K ▸ *Manage Favorites & Settings…*).
 
 ## History
 
@@ -85,7 +85,7 @@ macOS protects that file, so this needs **Full Disk Access**:
 
 1. Open the Quick Access app and click **Open Full Disk Access Settings…** (or go to System Settings ▸ Privacy & Security ▸ Full Disk Access).
 2. Click **+**, choose **Quick Access** in Applications, and turn it on.
-3. In the settings page (⌘K ▸ *Manage Favourites & Settings…*), the *Safari history* section shows how many pages it found, or what went wrong.
+3. In the settings page (⌘K ▸ *Manage Favorites & Settings…*), the *Safari history* section shows how many pages it found, or what went wrong.
 
 You can turn history off in the same section. Full Disk Access isn't limited to Safari's history, so only grant it if you're happy to. The code that reads the file is in `Quick Access/Quick Access Extension/SafariHistory.swift`.
 

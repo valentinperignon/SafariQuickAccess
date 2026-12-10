@@ -67,13 +67,22 @@ api.tabs.onRemoved.addListener(async (tabId) => {
 // Storage helpers
 // ---------------------------------------------------------------------------
 
-async function getFavourites() {
-    const { favourites = [] } = await api.storage.local.get("favourites");
-    return favourites;
+// Earlier versions stored the list under the British spelling: move it once.
+const legacyKeyMigrated = (async () => {
+    const { favourites, favorites } = await api.storage.local.get(["favourites", "favorites"]);
+    if (!favourites) return;
+    if (!favorites) await api.storage.local.set({ favorites: favourites });
+    await api.storage.local.remove("favourites");
+})().catch((error) => console.warn("[Quick Access] couldn't migrate the favorites list:", error));
+
+async function getFavorites() {
+    await legacyKeyMigrated;
+    const { favorites = [] } = await api.storage.local.get("favorites");
+    return favorites;
 }
 
-async function setFavourites(favourites) {
-    await api.storage.local.set({ favourites });
+async function setFavorites(favorites) {
+    await api.storage.local.set({ favorites });
 }
 
 // ---------------------------------------------------------------------------
@@ -81,7 +90,7 @@ async function setFavourites(favourites) {
 // Returns null when the API is missing, so callers fall back to the stored list.
 // ---------------------------------------------------------------------------
 
-const FAVOURITES_FOLDER = /^(favorites|favourites|favoris|favoriten|preferiti|favoritos|favorites bar|bookmarks bar|bookmarksbar)$/i;
+const FAVORITES_FOLDER = /^(favorites|favourites|favoris|favoriten|preferiti|favoritos|favorites bar|bookmarks bar|bookmarksbar)$/i;
 
 /**
  * Safari's bookmarks: `{ source: "api" | "file", items }`, or null when neither works
@@ -93,7 +102,7 @@ async function getSafariBookmarks() {
     const file = await bookmarksFileSource.get();
     if (!file.code || file.items.length) {
         // Favorites first, Reading List last.
-        const items = [...file.items].sort((a, b) => b.inFavourites - a.inFavourites || a.readingList - b.readingList);
+        const items = [...file.items].sort((a, b) => b.inFavorites - a.inFavorites || a.readingList - b.readingList);
         return { source: "file", items };
     }
     return { source: null, items: null, failure: { code: file.code, error: file.error } };
@@ -110,7 +119,7 @@ async function getBookmarksFromApi() {
                         url: node.url,
                         title: node.title || node.url,
                         folder: path.join(" ▸ "),
-                        inFavourites: path.some((f) => FAVOURITES_FOLDER.test(f)),
+                        inFavorites: path.some((f) => FAVORITES_FOLDER.test(f)),
                     });
                 }
                 return;
@@ -120,19 +129,19 @@ async function getBookmarksFromApi() {
         };
         for (const root of await api.bookmarks.getTree()) walk(root, []);
         // Favorites-bar bookmarks first: they're the ones shown when nothing is typed.
-        return bookmarks.sort((a, b) => b.inFavourites - a.inFavourites);
+        return bookmarks.sort((a, b) => b.inFavorites - a.inFavorites);
     } catch (error) {
         console.warn("[Quick Access] bookmarks API unavailable:", error);
         return null;
     }
 }
 
-async function findFavouritesFolderId() {
+async function findFavoritesFolderId() {
     const [root] = await api.bookmarks.getTree();
     const queue = [...(root.children ?? [])];
     for (let depth = 0; depth < 2 && queue.length; depth++) {
         for (const node of queue.splice(0)) {
-            if (!node.url && FAVOURITES_FOLDER.test(node.title ?? "")) return node.id;
+            if (!node.url && FAVORITES_FOLDER.test(node.title ?? "")) return node.id;
             queue.push(...(node.children ?? []));
         }
     }
@@ -140,8 +149,8 @@ async function findFavouritesFolderId() {
 }
 
 /** Safari bookmarks (live) + anything added to the extension's own list, deduped by URL. */
-async function getAllFavourites() {
-    const [safari, stored] = await Promise.all([getSafariBookmarks().catch(() => null), getFavourites()]);
+async function getAllFavorites() {
+    const [safari, stored] = await Promise.all([getSafariBookmarks().catch(() => null), getFavorites()]);
     const seen = new Set();
     return [...(safari?.items ?? []), ...stored].filter((f) => !seen.has(f.url) && seen.add(f.url));
 }
@@ -215,11 +224,11 @@ const bookmarksFileSource = nativeSource({
     message: { type: "bookmarks" },
     maxAge: 2 * 60e3,
     map: (items) =>
-        items.map(([url, title, folder, inFavourites, readingList]) => ({
+        items.map(([url, title, folder, inFavorites, readingList]) => ({
             url,
             title: title || url,
             folder: folder.join(" ▸ "),
-            inFavourites,
+            inFavorites,
             readingList,
         })),
 });
@@ -299,10 +308,10 @@ const handlers = {
     async "get-data"(_msg, sender) {
         const currentTabId = sender.tab?.id;
         const settings = await getSettings();
-        const [allTabs, mru, favourites, history] = await Promise.all([
+        const [allTabs, mru, favorites, history] = await Promise.all([
             api.tabs.query({}),
             getMRU(),
-            getAllFavourites(),
+            getAllFavorites(),
             settings.history ? historySource.get().then((h) => h.items, () => []) : [],
         ]);
 
@@ -320,7 +329,7 @@ const handlers = {
             .sort((a, b) => (rank.get(a.id) ?? 1e6 + a.order) - (rank.get(b.id) ?? 1e6 + b.order));
 
         const engine = engineFor(settings);
-        return { tabs, favourites, history, settings, engine: { name: engine.name, url: engine.url, suggests: Boolean(engine.suggest) } };
+        return { tabs, favorites, history, settings, engine: { name: engine.name, url: engine.url, suggests: Boolean(engine.suggest) } };
     },
 
     async suggest({ query }) {
@@ -358,21 +367,21 @@ const handlers = {
         }
     },
 
-    async "add-favourite"({ url, title }) {
+    async "add-favorite"({ url, title }) {
         if (api.bookmarks?.create) {
             try {
-                await api.bookmarks.create({ parentId: await findFavouritesFolderId(), title: title || url, url });
+                await api.bookmarks.create({ parentId: await findFavoritesFolderId(), title: title || url, url });
                 return;
             } catch (error) {
                 console.warn("[Quick Access] couldn't create a Safari bookmark, storing it locally:", error);
             }
         }
-        const favourites = (await getFavourites()).filter((f) => f.url !== url);
-        favourites.unshift({ url, title: title || url, addedAt: Date.now() });
-        await setFavourites(favourites);
+        const favorites = (await getFavorites()).filter((f) => f.url !== url);
+        favorites.unshift({ url, title: title || url, addedAt: Date.now() });
+        await setFavorites(favorites);
     },
 
-    async "remove-favourite"({ url }) {
+    async "remove-favorite"({ url }) {
         if (api.bookmarks?.search) {
             try {
                 for (const node of await api.bookmarks.search({ url })) await api.bookmarks.remove(node.id);
@@ -380,7 +389,7 @@ const handlers = {
                 console.warn("[Quick Access] couldn't remove the Safari bookmark:", error);
             }
         }
-        await setFavourites((await getFavourites()).filter((f) => f.url !== url));
+        await setFavorites((await getFavorites()).filter((f) => f.url !== url));
     },
 
     async "bookmarks-status"() {

@@ -24,7 +24,7 @@
     const MAX_PER_SECTION = 5;
     const MAX_PER_HOST = 2;
     const MAX_SUGGESTIONS = 3;
-    const MAX_FAVOURITES_WHEN_EMPTY = 8;
+    const MAX_FAVORITES_WHEN_EMPTY = 8;
     const MAX_TABS_WHEN_EMPTY = 50;
     const SUGGEST_DELAY_MS = 120;
 
@@ -506,7 +506,7 @@ kbd {
             sites.set(host, site);
         };
         for (const entry of data.tabs) add(entry, 5);
-        for (const entry of data.favourites) add(entry, 5);
+        for (const entry of data.favorites) add(entry, 5);
         for (const entry of data.history ?? []) add(entry, entry.visits || 1);
         let best = null;
         for (const site of sites.values()) {
@@ -582,7 +582,7 @@ kbd {
     let closing = null; // token of the running close animation
     let errorMessage = "";
     let isOpen = false;
-    let data = { tabs: [], favourites: [], history: [], settings: {} };
+    let data = { tabs: [], favorites: [], history: [], settings: {} };
     let suggestions = [];
     let suggestionsFor = "";
     let suggestTimer = 0;
@@ -614,7 +614,7 @@ kbd {
 
         input = el("input", {
             type: "text",
-            placeholder: "Search tabs, favourites, history or the web…",
+            placeholder: "Search tabs, favorites, history or the web…",
             spellcheck: "false",
             autocomplete: "off",
             autocapitalize: "off",
@@ -773,7 +773,7 @@ kbd {
         const tokens = query.toLowerCase().split(/\s+/).filter(Boolean);
         const sections = [];
         const pageUrl = location.href;
-        const isFavourite = data.favourites.some((f) => f.url === pageUrl);
+        const isFavorite = data.favorites.some((f) => f.url === pageUrl);
 
         const tabItem = (tab) => ({
             icon: siteIcon(tab.url, tab.title),
@@ -800,8 +800,8 @@ kbd {
         if (!tokens.length) {
             const tabs = data.tabs.slice(0, MAX_TABS_WHEN_EMPTY);
             if (tabs.length) sections.push({ title: "Open tabs", items: tabs.map(tabItem) });
-            const favourites = data.favourites.slice(0, MAX_FAVOURITES_WHEN_EMPTY);
-            if (favourites.length) sections.push({ title: "Favourites", items: favourites.map(bookmarkItem) });
+            const favorites = data.favorites.slice(0, MAX_FAVORITES_WHEN_EMPTY);
+            if (favorites.length) sections.push({ title: "Favorites", items: favorites.map(bookmarkItem) });
         } else {
             const q = tokens.join(" ");
             const shown = new Set();
@@ -817,7 +817,7 @@ kbd {
                 shown.add(site.url);
             } else {
                 const [tab] = rank(data.tabs, tokens, 1, shown);
-                const [fav] = rank(data.favourites, tokens, 1, shown);
+                const [fav] = rank(data.favorites, tokens, 1, shown);
                 const [page] = rank(data.history, tokens, 1, shown);
                 const best = [
                     tab && { entry: tab, item: tabItem(tab) },
@@ -857,22 +857,22 @@ kbd {
             // 3. Tabs and bookmarks, a few per site.
             const tabs = rank(data.tabs, tokens, MAX_PER_SECTION, shown);
             if (tabs.length) sections.push({ title: "Open tabs", items: tabs.map(tabItem) });
-            const favourites = rank(data.favourites, tokens, MAX_PER_SECTION, shown);
-            if (favourites.length) sections.push({ title: "Bookmarks", items: favourites.map(bookmarkItem) });
+            const favorites = rank(data.favorites, tokens, MAX_PER_SECTION, shown);
+            if (favorites.length) sections.push({ title: "Bookmarks", items: favorites.map(bookmarkItem) });
 
             // 4. History: pages you visited that aren't already an open tab or a bookmark.
             if (data.history?.length) {
-                const known = new Set([...shown, ...data.tabs.map((t) => t.url), ...data.favourites.map((f) => f.url)]);
+                const known = new Set([...shown, ...data.tabs.map((t) => t.url), ...data.favorites.map((f) => f.url)]);
                 const pages = rank(data.history, tokens, MAX_PER_SECTION, known);
                 if (pages.length) sections.push({ title: "History", items: pages.map(historyItem) });
             }
         }
 
         const actions = [
-            isFavourite
-                ? { icon: glyphIcon("starOff"), title: "Remove this page from Favourites", run: () => toggleFavourite(false) }
-                : { icon: glyphIcon("star"), title: "Add this page to Favourites", run: () => toggleFavourite(true) },
-            { icon: glyphIcon("gear"), title: "Manage Favourites & Settings…", run: () => send({ type: "open-options" }).then(close) },
+            isFavorite
+                ? { icon: glyphIcon("starOff"), title: "Remove this page from Favorites", run: () => toggleFavorite(false) }
+                : { icon: glyphIcon("star"), title: "Add this page to Favorites", run: () => toggleFavorite(true) },
+            { icon: glyphIcon("gear"), title: "Manage Favorites & Settings…", run: () => send({ type: "open-options" }).then(close) },
         ];
         const matchingActions = tokens.length
             ? actions.filter((a) => tokens.every((t) => a.title.toLowerCase().includes(t)))
@@ -976,9 +976,9 @@ kbd {
         close();
     }
 
-    async function toggleFavourite(add) {
+    async function toggleFavorite(add) {
         const url = location.href;
-        await send(add ? { type: "add-favourite", url, title: document.title } : { type: "remove-favourite", url });
+        await send(add ? { type: "add-favorite", url, title: document.title } : { type: "remove-favorite", url });
         data = await send({ type: "get-data" });
         input.value = "";
         selected = 0;

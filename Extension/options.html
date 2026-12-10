@@ -3,14 +3,14 @@
 <head>
     <meta charset="utf-8">
     <meta name="color-scheme" content="light dark">
-    <title>Quick Access — Favourites & Settings</title>
+    <title>Quick Access — Favorites & Settings</title>
     <link rel="stylesheet" href="options.css">
 </head>
 <body>
     <main>
         <header>
             <h1>Quick Access</h1>
-            <p class="muted">Press <kbd>⌘</kbd><kbd>K</kbd> on any web page to search your open tabs, your favourites, your history and the web.</p>
+            <p class="muted">Press <kbd>⌘</kbd><kbd>K</kbd> on any web page to search your open tabs, your favorites, your history and the web.</p>
         </header>
 
         <section>
@@ -73,7 +73,7 @@
                     <input type="file" id="import" accept=".html,.htm,text/html" hidden>
                 </label>
                 <label class="row compact">
-                    <input type="checkbox" id="favouritesOnly" checked>
+                    <input type="checkbox" id="favoritesOnly" checked>
                     <span>Only the “Favorites” folder</span>
                 </label>
             </div>
@@ -83,7 +83,7 @@
 
         <section>
             <div class="section-header">
-                <h2 id="listTitle">Favourites <span id="count" class="muted"></span></h2>
+                <h2 id="listTitle">Favorites <span id="count" class="muted"></span></h2>
                 <button id="clear" class="link danger">Remove all</button>
             </div>
             <form id="add" class="row">
@@ -91,9 +91,9 @@
                 <input id="addUrl" placeholder="https://…" required>
                 <button type="submit" class="button">Add</button>
             </form>
-            <input id="filter" type="search" placeholder="Filter favourites">
+            <input id="filter" type="search" placeholder="Filter favorites">
             <ul id="list"></ul>
-            <p id="empty" class="muted" hidden>No favourites yet. Add one above, import your Safari bookmarks, or press ⌘K on a page and choose “Add this page to Favourites”.</p>
+            <p id="empty" class="muted" hidden>No favorites yet. Add one above, import your Safari bookmarks, or press ⌘K on a page and choose “Add this page to Favorites”.</p>
         </section>
     </main>
     <script src="options.js"></script>

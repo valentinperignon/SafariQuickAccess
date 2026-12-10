@@ -26,7 +26,7 @@ func drawCentered(_ image: NSImage, in s: CGFloat) {
     image.draw(in: r)
 }
 
-// Coloured icon: gradient squircle with a white command glyph.
+// Colored icon: gradient squircle with a white command glyph.
 for size in [48, 96, 128, 256, 512, 1024] {
     render(size, to: "icon-\(size).png") { ctx, s in
         let inset = s * 0.1

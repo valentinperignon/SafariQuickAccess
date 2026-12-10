@@ -278,5 +278,29 @@
     "footerClear": {
         "message": "clear",
         "description": "Footer hint next to esc, on the new tab page"
+    },
+    "newTabHeading": {
+        "message": "New tab page",
+        "description": "Heading"
+    },
+    "newTabHint": {
+        "message": "Choose the background of the page that opens with `⌘` `T`: one of Safari’s Start Page backgrounds, or your own image.",
+        "description": "Hint. `x` shows as a key"
+    },
+    "backgroundDefault": {
+        "message": "Default",
+        "description": "The default background"
+    },
+    "backgroundCustom": {
+        "message": "Choose Image…",
+        "description": "Tile to pick an image file"
+    },
+    "backgroundError": {
+        "message": "Couldn’t load Safari’s backgrounds: {0}",
+        "description": "Status. {0}: details"
+    },
+    "backgroundApplyError": {
+        "message": "Couldn’t use that background: {0}",
+        "description": "Status. {0}: details"
     }
 }

@@ -9,6 +9,11 @@
 //  { type: "bookmarks" }
 //    → { ok: true, path, items: [[url, title, folderPath, inFavorites, readingList], …] }
 //
+//  { type: "backgrounds" }
+//    → { ok: true, items: [{ id, name, thumbnail: dataURL }, …] }   Safari's Start Page backgrounds
+//  { type: "background", id }
+//    → { ok: true, dataUrl }
+//
 //  Failures: { ok: false, code: "no-access" | "not-found" | "database", error }
 //
 
@@ -68,8 +73,32 @@ class SafariWebExtensionHandler: NSObject, NSExtensionRequestHandling {
                 log.error("Bookmarks unavailable: \(error.message, privacy: .public)")
                 return ["ok": false, "code": error.code, "error": error.message]
             }
+        case "backgrounds":
+            do {
+                let backgrounds = try SafariBackgrounds.list(thumbnailSize: 240)
+                return [
+                    "ok": true,
+                    "items": backgrounds.map {
+                        ["id": $0.id, "name": $0.name, "thumbnail": dataURL($0.thumbnail, type: $0.thumbnailType)]
+                    },
+                ]
+            } catch {
+                log.error("Backgrounds unavailable: \(error.message, privacy: .public)")
+                return ["ok": false, "code": error.code, "error": error.message]
+            }
+        case "background":
+            do {
+                let (data, type) = try SafariBackgrounds.image(id: message["id"] as? String ?? "", maxPixels: 2560)
+                return ["ok": true, "dataUrl": dataURL(data, type: type)]
+            } catch {
+                return ["ok": false, "code": error.code, "error": error.message]
+            }
         default:
             return ["ok": false, "code": "unknown", "error": "Unknown message"]
         }
+    }
+
+    private static func dataURL(_ data: Data, type: String) -> String {
+        "data:\(type);base64,\(data.base64EncodedString())"
     }
 }

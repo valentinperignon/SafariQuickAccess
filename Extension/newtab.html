@@ -5,26 +5,25 @@
     <meta name="color-scheme" content="light dark">
     <title></title>
     <style>
-        /* A soft wallpaper for the glass to refract. The search itself comes from content.js. */
-        html {
-            min-height: 100%;
-            background:
+        /* The wallpaper behind the glass: the default gradient, or a photo (newtab.js). The search comes from content.js. */
+        html { min-height: 100%; background-color: #f3f4f8; }
+        html.default {
+            background-image:
                 radial-gradient(60% 55% at 15% 10%, rgba(120, 170, 255, 0.55), transparent 70%),
                 radial-gradient(50% 50% at 90% 20%, rgba(255, 160, 200, 0.45), transparent 70%),
                 radial-gradient(70% 60% at 70% 100%, rgba(255, 200, 140, 0.45), transparent 70%),
-                radial-gradient(60% 60% at 0% 100%, rgba(150, 230, 210, 0.4), transparent 70%),
-                #f3f4f8;
+                radial-gradient(60% 60% at 0% 100%, rgba(150, 230, 210, 0.4), transparent 70%);
             background-attachment: fixed;
         }
+        html.photo { background-position: center; background-size: cover; background-repeat: no-repeat; background-attachment: fixed; }
         @media (prefers-color-scheme: dark) {
-            html {
-                background:
+            html { background-color: #111217; }
+            html.default {
+                background-image:
                     radial-gradient(60% 55% at 15% 10%, rgba(60, 90, 200, 0.45), transparent 70%),
                     radial-gradient(50% 50% at 90% 20%, rgba(170, 60, 140, 0.35), transparent 70%),
                     radial-gradient(70% 60% at 70% 100%, rgba(200, 110, 50, 0.3), transparent 70%),
-                    radial-gradient(60% 60% at 0% 100%, rgba(40, 140, 130, 0.3), transparent 70%),
-                    #111217;
-                background-attachment: fixed;
+                    radial-gradient(60% 60% at 0% 100%, rgba(40, 140, 130, 0.3), transparent 70%);
             }
         }
         body { margin: 0; }
@@ -35,6 +34,7 @@
     <!-- Safari gives the keyboard to a new tab page that has an autofocus field in its own HTML (not one in a
          shadow root, created by script). This one only hands focus, and anything typed, to the search field. -->
     <input id="autofocus" autofocus tabindex="-1" aria-hidden="true" autocomplete="off">
+    <script src="newtab.js"></script>
     <script src="content.js"></script>
 </body>
 </html>

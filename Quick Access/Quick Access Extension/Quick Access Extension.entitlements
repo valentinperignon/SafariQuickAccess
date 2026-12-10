@@ -12,5 +12,12 @@
 		<string>/Library/Safari/</string>
 		<string>/Library/Containers/com.apple.Safari/Data/Library/Safari/</string>
 	</array>
+	<!-- Safari's Start Page backgrounds, for the new tab page (no Full Disk Access needed). -->
+	<key>com.apple.security.temporary-exception.files.absolute-path.read-only</key>
+	<array>
+		<string>/System/Cryptexes/App/System/Applications/Safari.app/Contents/Resources/Background Images/</string>
+		<string>/System/Volumes/Preboot/Cryptexes/App/System/Applications/Safari.app/Contents/Resources/Background Images/</string>
+		<string>/Applications/Safari.app/Contents/Resources/Background Images/</string>
+	</array>
 </dict>
 </plist>

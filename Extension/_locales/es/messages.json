@@ -208,5 +208,23 @@
     },
     "footerClear": {
         "message": "borrar"
+    },
+    "newTabHeading": {
+        "message": "Página de nueva pestaña"
+    },
+    "newTabHint": {
+        "message": "Elige el fondo de la página que se abre con `⌘` `T`: uno de los fondos de la página de inicio de Safari o tu propia imagen."
+    },
+    "backgroundDefault": {
+        "message": "Predeterminado"
+    },
+    "backgroundCustom": {
+        "message": "Elegir imagen…"
+    },
+    "backgroundError": {
+        "message": "No se han podido cargar los fondos de Safari: {0}"
+    },
+    "backgroundApplyError": {
+        "message": "No se ha podido usar ese fondo: {0}"
     }
 }

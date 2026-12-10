@@ -429,6 +429,24 @@ const handlers = {
         return icons;
     },
 
+    /** Safari's Start Page backgrounds, with thumbnails, for the settings page. */
+    async "background-list"() {
+        const reply = await api.runtime.sendNativeMessage("application.id", { type: "backgrounds" });
+        if (!reply?.ok) throw new Error(reply?.error ?? "No reply");
+        return reply.items;
+    },
+
+    /** Saves the new tab page's background: "default", one of Safari's (`id`), or "custom" (`dataUrl`). */
+    async "set-background"({ kind, id, dataUrl }) {
+        if (kind === "safari") {
+            const reply = await api.runtime.sendNativeMessage("application.id", { type: "background", id });
+            if (!reply?.ok) throw new Error(reply?.error ?? "No reply");
+            dataUrl = reply.dataUrl;
+        }
+        if (kind === "default" || !dataUrl) await api.storage.local.remove("newTabBackground");
+        else await api.storage.local.set({ newTabBackground: { kind, id, dataUrl } });
+    },
+
     /** For the settings page. */
     async "search-engines"() {
         return ENGINES.map(({ id, name, suggest }) => ({ id, name, suggests: Boolean(suggest) }));

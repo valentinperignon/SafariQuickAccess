@@ -104,6 +104,86 @@ for (const key of ["suggestions", "history"]) {
 }
 
 // ---------------------------------------------------------------------------
+// New tab page background: the default gradient, one of Safari's Start Page backgrounds, or an image
+// of your own (scaled down here and stored as a data URL).
+// ---------------------------------------------------------------------------
+
+const CUSTOM_BACKGROUND_MAX = 2560;
+
+function backgroundTile(key, label, thumbnail, onPick) {
+    const tile = document.createElement("button");
+    tile.type = "button";
+    tile.className = `background-tile ${key === "default" ? "default" : ""} ${key === "custom" && !thumbnail ? "add" : ""}`;
+    tile.dataset.key = key;
+    tile.title = label;
+    tile.setAttribute("role", "radio");
+    tile.setAttribute("aria-label", label);
+    if (thumbnail) tile.style.backgroundImage = `url("${thumbnail}")`;
+    if (key === "custom") tile.append(Object.assign(document.createElement("span"), { textContent: thumbnail ? "" : "+" }));
+    tile.addEventListener("click", onPick);
+    return tile;
+}
+
+function markBackground(key) {
+    for (const tile of $("backgrounds").children) tile.setAttribute("aria-checked", String(tile.dataset.key === key));
+}
+
+async function pickBackground(key, message) {
+    const previous = [...$("backgrounds").children].find((tile) => tile.getAttribute("aria-checked") === "true")?.dataset.key;
+    markBackground(key);
+    $("backgroundStatus").textContent = "";
+    const response = await api.runtime.sendMessage({ type: "set-background", ...message }).catch((error) => ({ ok: false, error: String(error) }));
+    if (!response?.ok) {
+        markBackground(previous);
+        $("backgroundStatus").textContent = t("backgroundApplyError", response?.error ?? "");
+    }
+}
+
+async function loadBackgrounds() {
+    const { newTabBackground: current } = await api.storage.local.get("newTabBackground");
+    const selected = current?.kind === "safari" ? `safari:${current.id}` : current?.kind ?? "default";
+
+    const tiles = [backgroundTile("default", t("backgroundDefault"), null, () => pickBackground("default", { kind: "default" }))];
+    const response = await api.runtime.sendMessage({ type: "background-list" }).catch((error) => ({ ok: false, error: String(error) }));
+    if (response?.ok) {
+        for (const { id, name, thumbnail } of response.result) {
+            tiles.push(backgroundTile(`safari:${id}`, name, thumbnail, () => pickBackground(`safari:${id}`, { kind: "safari", id })));
+        }
+    } else {
+        $("backgroundStatus").textContent = t("backgroundError", response?.error ?? "");
+    }
+    const custom = current?.kind === "custom" ? current.dataUrl : null;
+    tiles.push(backgroundTile("custom", t("backgroundCustom"), custom, () => $("customBackground").click()));
+
+    $("backgrounds").replaceChildren(...tiles);
+    markBackground(selected);
+}
+
+/** Scales an image file down to CUSTOM_BACKGROUND_MAX and returns it as a JPEG data URL. */
+async function imageFileToDataUrl(file) {
+    const bitmap = await createImageBitmap(file);
+    const scale = Math.min(1, CUSTOM_BACKGROUND_MAX / Math.max(bitmap.width, bitmap.height));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.round(bitmap.width * scale);
+    canvas.height = Math.round(bitmap.height * scale);
+    canvas.getContext("2d").drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    return canvas.toDataURL("image/jpeg", 0.85);
+}
+
+$("customBackground").addEventListener("change", async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    try {
+        const dataUrl = await imageFileToDataUrl(file);
+        await pickBackground("custom", { kind: "custom", dataUrl });
+        await loadBackgrounds();
+    } catch (error) {
+        $("backgroundStatus").textContent = t("backgroundApplyError", error.message);
+    }
+});
+
+// ---------------------------------------------------------------------------
 // Safari history
 // ---------------------------------------------------------------------------
 
@@ -205,4 +285,5 @@ $("import").addEventListener("change", async (e) => {
 });
 
 loadSettings().then(loadHistoryStatus);
+loadBackgrounds();
 loadBookmarksStatus();

@@ -14,7 +14,7 @@ Jump to any open tab, open a bookmark or search the web without leaving the keyb
 ## Features
 
 - **⌘K on any page** opens a floating search bar in the Liquid Glass style of macOS 26 and later, with a spring animation like Spotlight's.
-- **A new tab page** with the same search, ready to type: ⌘T, then type. With nothing typed, it shows your Favorites and recent tabs. Switching to a tab closes the empty new tab.
+- **A new tab page** with the same search, ready to type: ⌘T, then type. With nothing typed, it shows your Favorites and recent tabs. Switching to a tab closes the empty new tab. Its background can be one of Safari's own Start Page backgrounds, or your own image (settings ▸ *New tab page*).
 - **Open tabs** from every window. With nothing typed, they're listed most recent first, so ⌘K ↵ jumps back to your previous tab.
 - **Your Safari bookmarks and Reading List**, read live (Favorites folder first). No export or sync step.
 - **Your Safari history**, read from Safari's own history file (needs Full Disk Access, see [History](#history)). Sites you visit often rank higher.
@@ -108,7 +108,7 @@ You can turn history off in the same section. Full Disk Access isn't limited to 
 ```
 Extension/            Web extension, the part you edit
   content.js          The ⌘K overlay: UI, search ranking, keyboard, animations
-  newtab.html         New tab page: a wallpaper, then content.js in new tab mode
+  newtab.html/.js     New tab page: the chosen background, then content.js in new tab mode
   background.js       Tabs, bookmarks, history, search engines and suggestions, site icons
   options.*           Settings page
   manifest.json
@@ -116,6 +116,7 @@ Quick Access/         macOS host app + Xcode project (references Extension/ in p
   Quick Access Extension/
     SafariHistory.swift   Reads Safari's History.db for background.js (native messaging)
     SafariBookmarks.swift Reads Bookmarks.plist when Safari has no bookmarks API
+    SafariBackgrounds.swift Safari's Start Page backgrounds, as JPEG, for the new tab page
 scripts/
   make-icons.swift    Regenerates Extension/images/*.png
 ```

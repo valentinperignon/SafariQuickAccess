@@ -208,5 +208,23 @@
     },
     "footerClear": {
         "message": "cancella"
+    },
+    "newTabHeading": {
+        "message": "Pagina nuovo pannello"
+    },
+    "newTabHint": {
+        "message": "Scegli lo sfondo della pagina che si apre con `⌘` `T`: uno degli sfondi della pagina iniziale di Safari o una tua immagine."
+    },
+    "backgroundDefault": {
+        "message": "Predefinito"
+    },
+    "backgroundCustom": {
+        "message": "Scegli immagine…"
+    },
+    "backgroundError": {
+        "message": "Impossibile caricare gli sfondi di Safari: {0}"
+    },
+    "backgroundApplyError": {
+        "message": "Impossibile usare questo sfondo: {0}"
     }
 }

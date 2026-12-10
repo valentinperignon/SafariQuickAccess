@@ -73,6 +73,8 @@
         },
         { "path": "SafariWebExtensionHandler.swift", "target-membership": [ "Quick Access Extension/compile-sources" ] },
         { "path": "SafariHistory.swift", "target-membership": [ "Quick Access Extension/compile-sources" ] },
+        { "path": "SafariBookmarks.swift", "target-membership": [ "Quick Access Extension/compile-sources" ] },
+        { "path": "SafariFile.swift", "target-membership": [ "Quick Access Extension/compile-sources" ] },
         { "path": "Info.plist" },
         { "path": "Quick Access Extension.entitlements" },
       ],

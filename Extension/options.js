@@ -57,7 +57,10 @@ async function loadHistoryStatus() {
     }
 }
 
-$("historyCheck").addEventListener("click", loadHistoryStatus);
+$("historyCheck").addEventListener("click", () => {
+    loadHistoryStatus();
+    loadBookmarksStatus();
+});
 
 // ---------------------------------------------------------------------------
 // Favourites list
@@ -191,13 +194,23 @@ api.storage.onChanged.addListener((changes, area) => {
 async function loadBookmarksStatus() {
     const response = await api.runtime.sendMessage({ type: "bookmarks-status" }).catch(() => null);
     const status = response?.result;
-    if (!status?.supported) return;
-    $("importUI").hidden = true;
-    $("liveSync").hidden = false;
-    $("liveSync").textContent =
-        `Synced live: Quick Access reads your Safari bookmarks directly (${status.count} found), so there's nothing to import. ` +
-        "“Add this page to Favourites” saves to Safari's Favorites folder.";
-    $("listTitle").firstChild.textContent = "Extra favourites ";
+    const live = Boolean(status?.supported);
+    $("importUI").hidden = live;
+    $("liveSync").hidden = !live && status?.code !== "no-access";
+    $("listTitle").firstChild.textContent = live ? "Extra favourites " : "Favourites ";
+    if (status?.source === "api") {
+        $("liveSync").textContent =
+            `Synced live: Quick Access reads your Safari bookmarks directly (${status.count} found), so there's nothing to import. ` +
+            "“Add this page to Favourites” saves to Safari's Favorites folder.";
+    } else if (status?.source === "file") {
+        const readingList = status.readingList ? `, ${status.readingList} of them in your Reading List` : "";
+        $("liveSync").textContent =
+            `Synced: Quick Access reads Safari's bookmarks file (${status.count} found${readingList}), so there's nothing to import. ` +
+            "Safari owns that file, so “Add this page to Favourites” saves to the list below instead.";
+    } else if (status?.code === "no-access") {
+        $("liveSync").textContent =
+            "Give Quick Access Full Disk Access (see Safari history above) and it reads your bookmarks and Reading List directly. Or import them once:";
+    }
 }
 
 loadSettings().then(loadHistoryStatus);

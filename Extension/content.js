@@ -787,7 +787,7 @@ kbd {
             icon: siteIcon(fav.url, fav.title),
             title: fav.title,
             subtitle: prettyUrl(fav.url),
-            badge: "Bookmark",
+            badge: fav.readingList ? "Reading List" : "Bookmark",
             run: (newTab) => openUrl(fav.url, newTab),
         });
         const historyItem = (page) => ({

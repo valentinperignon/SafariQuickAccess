@@ -47,7 +47,23 @@ async function setFavourites(favourites) {
 
 const FAVOURITES_FOLDER = /^(favorites|favourites|favoris|favoriten|preferiti|favoritos|favorites bar|bookmarks bar|bookmarksbar)$/i;
 
+/**
+ * Safari's bookmarks: `{ source: "api" | "file", items }`, or null when neither works
+ * (callers then fall back to the extension's own list). `failure` explains why the file couldn't be read.
+ */
 async function getSafariBookmarks() {
+    const fromApi = await getBookmarksFromApi();
+    if (fromApi?.length) return { source: "api", items: fromApi };
+    const file = await bookmarksFileSource.get();
+    if (!file.code || file.items.length) {
+        // Favorites first, Reading List last.
+        const items = [...file.items].sort((a, b) => b.inFavourites - a.inFavourites || a.readingList - b.readingList);
+        return { source: "file", items };
+    }
+    return { source: null, items: null, failure: { code: file.code, error: file.error } };
+}
+
+async function getBookmarksFromApi() {
     if (!api.bookmarks?.getTree) return null;
     try {
         const bookmarks = [];
@@ -89,9 +105,9 @@ async function findFavouritesFolderId() {
 
 /** Safari bookmarks (live) + anything added to the extension's own list, deduped by URL. */
 async function getAllFavourites() {
-    const [safari, stored] = await Promise.all([getSafariBookmarks(), getFavourites()]);
+    const [safari, stored] = await Promise.all([getSafariBookmarks().catch(() => null), getFavourites()]);
     const seen = new Set();
-    return [...(safari ?? []), ...stored].filter((f) => !seen.has(f.url) && seen.add(f.url));
+    return [...(safari?.items ?? []), ...stored].filter((f) => !seen.has(f.url) && seen.add(f.url));
 }
 
 async function getSettings() {
@@ -100,62 +116,77 @@ async function getSettings() {
 }
 
 // ---------------------------------------------------------------------------
-// Safari history, read from Safari's History.db by the native app extension
-// (SafariWebExtensionHandler.swift). Needs Full Disk Access; cached between reads.
+// Safari's own files, read by the native app extension (SafariWebExtensionHandler.swift):
+// History.db for history, Bookmarks.plist when Safari has no bookmarks API.
+// Both need Full Disk Access. Cached in storage.local and refreshed in the background.
 // ---------------------------------------------------------------------------
 
-const HISTORY_KEY = "history";
-const HISTORY_MAX_AGE_MS = 5 * 60e3;
-const HISTORY_RECENT = 3000;
-const HISTORY_FREQUENT = 1000;
+/**
+ * A cached native read. `get()` answers from the cache right away and refreshes it when stale;
+ * a failed read keeps the previous items and records `code` and `error` for the settings page.
+ */
+function nativeSource({ key, message, maxAge, map }) {
+    let pending = null;
+
+    const stored = async () => (await api.storage.local.get(key))[key] ?? null;
+
+    function refresh() {
+        pending ??= (async () => {
+            const previous = await stored();
+            let next;
+            try {
+                if (!api.runtime.sendNativeMessage) throw new Error("Native messaging isn't available");
+                const reply = await api.runtime.sendNativeMessage("application.id", message);
+                next = reply?.ok
+                    ? { t: Date.now(), items: map(reply.items), path: reply.path }
+                    : { ...previous, t: Date.now(), items: previous?.items ?? [], code: reply?.code ?? "unknown", error: reply?.error ?? "No reply" };
+            } catch (error) {
+                next = { ...previous, t: Date.now(), items: previous?.items ?? [], code: "native", error: String(error?.message ?? error) };
+            }
+            await api.storage.local.set({ [key]: next });
+            return next;
+        })().finally(() => {
+            pending = null;
+        });
+        return pending;
+    }
+
+    async function get() {
+        const cached = await stored();
+        if (!cached) return refresh();
+        if (Date.now() - cached.t > maxAge) refresh();
+        return cached;
+    }
+
+    return { get, refresh };
+}
+
 // Result pages and sign-in pages are noise in a launcher.
 const HISTORY_NOISE = /^https?:\/\/(www\.)?(google\.[a-z.]+\/(search|url)|bing\.com\/search|duckduckgo\.com\/\?|accounts\.google\.com|login\.|auth\.)/i;
 
-let historyRefresh = null;
+const historySource = nativeSource({
+    key: "history",
+    message: { type: "history", recent: 3000, frequent: 1000 },
+    maxAge: 5 * 60e3,
+    map: (items) =>
+        items
+            .filter(([url]) => !HISTORY_NOISE.test(url))
+            .map(([url, title, visits, last]) => ({ url, title: title || url, visits, last })),
+});
 
-async function getStoredHistory() {
-    const { [HISTORY_KEY]: stored } = await api.storage.local.get(HISTORY_KEY);
-    return stored ?? null;
-}
-
-/** Asks the app extension for a fresh copy. Keeps the previous items when the read fails. */
-function refreshHistory() {
-    historyRefresh ??= (async () => {
-        const previous = await getStoredHistory();
-        let next;
-        try {
-            if (!api.runtime.sendNativeMessage) throw new Error("Native messaging isn't available");
-            const reply = await api.runtime.sendNativeMessage("application.id", {
-                type: "history",
-                recent: HISTORY_RECENT,
-                frequent: HISTORY_FREQUENT,
-            });
-            if (reply?.ok) {
-                const items = reply.items
-                    .filter(([url]) => !HISTORY_NOISE.test(url))
-                    .map(([url, title, visits, last]) => ({ url, title: title || url, visits, last }));
-                next = { t: Date.now(), items, path: reply.path };
-            } else {
-                next = { ...previous, t: Date.now(), items: previous?.items ?? [], code: reply?.code ?? "unknown", error: reply?.error ?? "No reply" };
-            }
-        } catch (error) {
-            next = { ...previous, t: Date.now(), items: previous?.items ?? [], code: "native", error: String(error?.message ?? error) };
-        }
-        await api.storage.local.set({ [HISTORY_KEY]: next });
-        return next;
-    })().finally(() => {
-        historyRefresh = null;
-    });
-    return historyRefresh;
-}
-
-/** Cached history right away; refreshes in the background when it's older than a few minutes. */
-async function getHistory() {
-    const stored = await getStoredHistory();
-    if (!stored) return (await refreshHistory()).items;
-    if (Date.now() - stored.t > HISTORY_MAX_AGE_MS) refreshHistory();
-    return stored.items ?? [];
-}
+const bookmarksFileSource = nativeSource({
+    key: "bookmarksFile",
+    message: { type: "bookmarks" },
+    maxAge: 2 * 60e3,
+    map: (items) =>
+        items.map(([url, title, folder, inFavourites, readingList]) => ({
+            url,
+            title: title || url,
+            folder: folder.join(" ▸ "),
+            inFavourites,
+            readingList,
+        })),
+});
 
 // ---------------------------------------------------------------------------
 // Site icons, learned when you visit a site (stored per domain as a 64px PNG)
@@ -236,7 +267,7 @@ const handlers = {
             api.tabs.query({}),
             getMRU(),
             getAllFavourites(),
-            settings.history ? getHistory().catch(() => []) : [],
+            settings.history ? historySource.get().then((h) => h.items, () => []) : [],
         ]);
 
         const rank = new Map(mru.map((id, index) => [id, index]));
@@ -319,13 +350,16 @@ const handlers = {
     },
 
     async "bookmarks-status"() {
+        await bookmarksFileSource.refresh().catch(() => {});
         const safari = await getSafariBookmarks();
-        return safari ? { supported: true, count: safari.length } : { supported: false };
+        return safari.items
+            ? { supported: true, source: safari.source, count: safari.items.length, readingList: safari.items.filter((b) => b.readingList).length }
+            : { supported: false, ...safari.failure };
     },
 
     /** For the settings page: reads the history now and says how it went. */
     async "history-status"() {
-        const { items = [], path, code, error } = await refreshHistory();
+        const { items = [], path, code, error } = await historySource.refresh();
         return { count: items.length, path, code, error };
     },
 

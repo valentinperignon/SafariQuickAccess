@@ -3,9 +3,7 @@
 //  Quick Access Extension
 //
 //  Reads Safari's browsing history from its SQLite database (History.db).
-//  Safari doesn't expose history to web extensions, so this needs:
-//  - the sandbox exception for ~/Library/Safari in the entitlements, and
-//  - Full Disk Access, granted by the user in System Settings (the folder is protected by TCC).
+//  Safari doesn't expose history to web extensions. See SafariFile for the access it needs.
 //
 
 import Foundation
@@ -21,88 +19,18 @@ enum SafariHistory {
         let lastVisit: Double
     }
 
-    enum Failure: Error {
-        /// The file exists but macOS refused to open it: Full Disk Access isn't granted.
-        case noAccess(path: String)
-        case notFound
-        case database(String)
-
-        var code: String {
-            switch self {
-            case .noAccess: return "no-access"
-            case .notFound: return "not-found"
-            case .database: return "database"
-            }
-        }
-
-        var message: String {
-            switch self {
-            case .noAccess(let path): return "macOS denied access to \(path)."
-            case .notFound: return "Safari's History.db wasn't found."
-            case .database(let message): return message
-            }
-        }
-    }
-
     /// Seconds between 1970 and 2001 (Safari stores visit times as Core Data timestamps).
     private static let referenceDateOffset = 978_307_200.0
 
-    /// The real home folder: `NSHomeDirectory()` points into the sandbox container.
-    private static var realHome: URL {
-        if let pw = getpwuid(getuid()), let dir = pw.pointee.pw_dir {
-            return URL(fileURLWithPath: String(cString: dir), isDirectory: true)
-        }
-        return URL(fileURLWithPath: NSHomeDirectory(), isDirectory: true)
-    }
-
-    /// Where History.db can live, most specific first. Safari profiles keep their own history.
-    static func candidatePaths(profile: UUID?) -> [URL] {
-        let roots = [
-            realHome.appendingPathComponent("Library/Safari", isDirectory: true),
-            realHome.appendingPathComponent("Library/Containers/com.apple.Safari/Data/Library/Safari", isDirectory: true),
-        ]
-        var paths: [URL] = []
-        if let profile {
-            for root in roots {
-                let profiles = root.appendingPathComponent("Profiles", isDirectory: true)
-                let names = (try? FileManager.default.contentsOfDirectory(atPath: profiles.path)) ?? []
-                for name in names where name.caseInsensitiveCompare(profile.uuidString) == .orderedSame {
-                    paths.append(profiles.appendingPathComponent(name).appendingPathComponent("History.db"))
-                }
-            }
-        }
-        paths += roots.map { $0.appendingPathComponent("History.db") }
-        return paths
-    }
-
-    /// Recently and frequently visited pages, one entry per URL.
-    static func read(profile: UUID?, recent: Int, frequent: Int) throws(Failure) -> (entries: [Entry], path: String) {
-        var denied: String?
-        for path in candidatePaths(profile: profile) {
-            switch readable(path) {
-            case .yes: return (try read(databaseAt: path, recent: recent, frequent: frequent), path.path)
-            case .denied: denied = denied ?? path.path
-            case .missing: continue
-            }
-        }
-        if let denied { throw .noAccess(path: denied) }
-        throw .notFound
-    }
-
-    private enum Readability { case yes, denied, missing }
-
-    private static func readable(_ path: URL) -> Readability {
-        let fd = open(path.path, O_RDONLY)
-        if fd >= 0 {
-            close(fd)
-            return .yes
-        }
-        return errno == ENOENT ? .missing : .denied
+    /// Recently and frequently visited pages, one entry per URL. Safari profiles keep their own history.
+    static func read(profile: UUID?, recent: Int, frequent: Int) throws(SafariFile.Failure) -> (entries: [Entry], path: String) {
+        let path = try SafariFile.locate("History.db", profile: profile)
+        return (try read(databaseAt: path, recent: recent, frequent: frequent), path.path)
     }
 
     /// Copies the database (with its WAL, which holds the latest visits) and queries the copy:
     /// Safari keeps the original open, and a read-only sandbox can't create the shared-memory file SQLite needs.
-    static func read(databaseAt source: URL, recent: Int, frequent: Int) throws(Failure) -> [Entry] {
+    static func read(databaseAt source: URL, recent: Int, frequent: Int) throws(SafariFile.Failure) -> [Entry] {
         let fm = FileManager.default
         let folder = fm.temporaryDirectory.appendingPathComponent("history-\(UUID().uuidString)", isDirectory: true)
         defer { try? fm.removeItem(at: folder) }
@@ -117,14 +45,14 @@ enum SafariHistory {
                 }
             }
             return try query(copy, recent: recent, frequent: frequent)
-        } catch let failure as Failure {
+        } catch let failure as SafariFile.Failure {
             throw failure
         } catch {
             throw .database("Couldn't copy \(source.lastPathComponent): \(error.localizedDescription)")
         }
     }
 
-    private static func query(_ path: URL, recent: Int, frequent: Int) throws(Failure) -> [Entry] {
+    private static func query(_ path: URL, recent: Int, frequent: Int) throws(SafariFile.Failure) -> [Entry] {
         var db: OpaquePointer?
         guard sqlite3_open_v2(path.path, &db, SQLITE_OPEN_READWRITE, nil) == SQLITE_OK, let db else {
             let message = db.map { String(cString: sqlite3_errmsg($0)) } ?? "unknown error"
@@ -161,7 +89,7 @@ enum SafariHistory {
         return entries
     }
 
-    private static func rows(_ db: OpaquePointer, _ sql: String, limit: Int) throws(Failure) -> [Entry] {
+    private static func rows(_ db: OpaquePointer, _ sql: String, limit: Int) throws(SafariFile.Failure) -> [Entry] {
         var statement: OpaquePointer?
         guard sqlite3_prepare_v2(db, sql, -1, &statement, nil) == SQLITE_OK, let statement else {
             throw .database("Unexpected History.db format: \(String(cString: sqlite3_errmsg(db)))")

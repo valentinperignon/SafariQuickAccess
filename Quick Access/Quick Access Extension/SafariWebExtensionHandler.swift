@@ -6,7 +6,10 @@
 //
 //  { type: "history", recent, frequent }
 //    → { ok: true, path, items: [[url, title, visits, lastVisitMs], …] }
-//    → { ok: false, code: "no-access" | "not-found" | "database", error }
+//  { type: "bookmarks" }
+//    → { ok: true, path, items: [[url, title, folderPath, inFavorites, readingList], …] }
+//
+//  Failures: { ok: false, code: "no-access" | "not-found" | "database", error }
 //
 
 import Foundation
@@ -50,6 +53,19 @@ class SafariWebExtensionHandler: NSObject, NSExtensionRequestHandling {
                 ]
             } catch {
                 log.error("History unavailable: \(error.message, privacy: .public)")
+                return ["ok": false, "code": error.code, "error": error.message]
+            }
+        case "bookmarks":
+            do {
+                let (entries, path) = try SafariBookmarks.read()
+                log.info("Read \(entries.count) bookmarks from \(path, privacy: .public)")
+                return [
+                    "ok": true,
+                    "path": path,
+                    "items": entries.map { [$0.url, $0.title, $0.folder, $0.inFavorites, $0.readingList] as [Any] },
+                ]
+            } catch {
+                log.error("Bookmarks unavailable: \(error.message, privacy: .public)")
                 return ["ok": false, "code": error.code, "error": error.message]
             }
         default:

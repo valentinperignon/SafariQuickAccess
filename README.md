@@ -15,7 +15,7 @@ Jump to any open tab, open a bookmark or search Google without leaving the keybo
 
 - **⌘K on any page** opens a floating search bar in the Liquid Glass style of macOS 26 and later, with a spring animation like Spotlight's.
 - **Open tabs** from every window. With nothing typed, they're listed most recent first, so ⌘K ↵ jumps back to your previous tab.
-- **Your Safari bookmarks**, read live (Favorites folder first). No export or sync step.
+- **Your Safari bookmarks and Reading List**, read live (Favorites folder first). No export or sync step.
 - **Your Safari history**, read from Safari's own history file (needs Full Disk Access, see [History](#history)). Sites you visit often rank higher.
 - **Google search** with live suggestions. Type a domain such as `github.com` to open it directly.
 - **A Top hit** that guesses what you meant: a site you know (`git` → github.com), or a tab, bookmark or visited page whose title starts with what you typed.
@@ -73,7 +73,9 @@ Quick Access isn't on the App Store, so you build it yourself. You need Xcode an
 
 When Safari provides the `browser.bookmarks` extension API, Quick Access reads your bookmarks directly. *Add this page to Favourites* (in the ⌘K actions) then saves to Safari's Favorites folder.
 
-On a Safari without that API, Quick Access keeps its own list instead. You can import Safari's export (File ▸ Export ▸ Bookmarks…) from the settings page (⌘K ▸ *Manage Favourites & Settings…*).
+On a Safari without that API, Quick Access reads Safari's bookmarks file (`~/Library/Safari/Bookmarks.plist`) instead, Reading List included. Like history, that needs [Full Disk Access](#history). Safari owns that file, so *Add this page to Favourites* then saves to Quick Access's own list.
+
+Without Full Disk Access, you can import Safari's export (File ▸ Export ▸ Bookmarks…) from the settings page (⌘K ▸ *Manage Favourites & Settings…*).
 
 ## History
 
@@ -110,6 +112,7 @@ Extension/            Web extension, the part you edit
 Quick Access/         macOS host app + Xcode project (references Extension/ in place)
   Quick Access Extension/
     SafariHistory.swift   Reads Safari's History.db for background.js (native messaging)
+    SafariBookmarks.swift Reads Bookmarks.plist when Safari has no bookmarks API
 scripts/
   make-icons.swift    Regenerates Extension/images/*.png
 ```

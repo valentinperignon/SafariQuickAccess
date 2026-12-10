@@ -1,7 +1,7 @@
 {
     "manifest_version": 3,
     "name": "Quick Access",
-    "description": "Press ⌘K on any page to search your open tabs, your favourites, your history or Google.",
+    "description": "Press ⌘K on any page to search your open tabs, your favourites, your history or the web.",
     "version": "1.0",
 
     "icons": {
@@ -40,5 +40,10 @@
     },
 
     "permissions": ["tabs", "storage", "bookmarks", "nativeMessaging", "unlimitedStorage"],
-    "host_permissions": ["https://suggestqueries.google.com/*"]
+    "host_permissions": [
+        "https://suggestqueries.google.com/*",
+        "https://duckduckgo.com/*",
+        "https://ac.ecosia.org/*",
+        "https://search.brave.com/*"
+    ]
 }

@@ -5,7 +5,7 @@
 # Quick Access
 
 **A Spotlight-style ⌘K command bar for Safari.**
-Jump to any open tab, open a bookmark or search Google without leaving the keyboard.
+Jump to any open tab, open a bookmark or search the web without leaving the keyboard.
 
 <img src="docs/screenshots/search.png" width="640" alt="Quick Access searching for “github”: github.com as top hit, then Google suggestions, open tabs and bookmarks">
 
@@ -17,7 +17,7 @@ Jump to any open tab, open a bookmark or search Google without leaving the keybo
 - **Open tabs** from every window. With nothing typed, they're listed most recent first, so ⌘K ↵ jumps back to your previous tab.
 - **Your Safari bookmarks and Reading List**, read live (Favorites folder first). No export or sync step.
 - **Your Safari history**, read from Safari's own history file (needs Full Disk Access, see [History](#history)). Sites you visit often rank higher.
-- **Google search** with live suggestions. Type a domain such as `github.com` to open it directly.
+- **Web search** with the engine you choose: Google, DuckDuckGo, Bing, Ecosia, Brave Search, Kagi, Startpage, Perplexity, or any search URL. Live suggestions from Google, DuckDuckGo, Ecosia and Brave. Type a domain such as `github.com` to open it directly.
 - **A Top hit** that guesses what you meant: a site you know (`git` → github.com), or a tab, bookmark or visited page whose title starts with what you typed.
 - **Site icons** learned as you browse, using a site's large touch icon when it has one.
 - **Light and dark mode**, and it respects *Reduce transparency* and *Reduce motion*.
@@ -92,7 +92,7 @@ You can turn history off in the same section. Full Disk Access isn't limited to 
 ## Privacy
 
 - Your tabs, bookmarks, history and site icons stay on your Mac, inside the extension's storage.
-- **Google suggestions** send what you type to Google, like Safari's own address bar does. Turn them off in the settings page to only contact Google when you press ↵.
+- **Search suggestions** send what you type to your search engine, like Safari's own address bar does. Turn them off in the settings page to only contact it when you press ↵.
 - Site icons are fetched from the site you're visiting, without cookies.
 
 ## Limitations
@@ -106,7 +106,7 @@ You can turn history off in the same section. Full Disk Access isn't limited to 
 ```
 Extension/            Web extension, the part you edit
   content.js          The ⌘K overlay: UI, search ranking, keyboard, animations
-  background.js       Tabs, bookmarks, Google suggestions, site icons
+  background.js       Tabs, bookmarks, history, search engines and suggestions, site icons
   options.*           Settings page
   manifest.json
 Quick Access/         macOS host app + Xcode project (references Extension/ in place)

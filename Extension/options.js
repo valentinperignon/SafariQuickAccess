@@ -15,16 +15,65 @@ async function setFavourites(favourites) {
 // Settings
 // ---------------------------------------------------------------------------
 
+// Saves run one after another, so two quick changes don't overwrite each other.
+let saving = Promise.resolve();
+function saveSettings(changes) {
+    saving = saving.then(async () => {
+        const { settings = {} } = await api.storage.local.get("settings");
+        await api.storage.local.set({ settings: { ...settings, ...changes } });
+    });
+    return saving;
+}
+
+let engines = [];
+
 async function loadSettings() {
     const { settings = {} } = await api.storage.local.get("settings");
     $("suggestions").checked = settings.suggestions !== false;
     $("history").checked = settings.history !== false;
+
+    const response = await api.runtime.sendMessage({ type: "search-engines" }).catch(() => null);
+    engines = response?.result ?? [{ id: "google", name: "Google", suggests: true }];
+    $("engine").replaceChildren(
+        ...engines.map(({ id, name }) => new Option(name, id)),
+        new Option("Custom…", "custom")
+    );
+    $("engine").value = settings.engine ?? "google";
+    $("customEngineUrl").value = settings.customEngineUrl ?? "";
+    updateEngineUI();
 }
+
+/** Shows the custom URL field, and says where suggestions come from (or that there are none). */
+function updateEngineUI() {
+    const id = $("engine").value;
+    const custom = id === "custom";
+    $("customEngine").hidden = !custom;
+    const url = $("customEngineUrl").value.trim();
+    const valid = /^https?:\/\/\S+$/i.test(url) && url.includes("%s");
+    $("customEngineHint").textContent =
+        url && !valid ? "This needs to be a web address containing %s. Until then, Google is used." : "Put %s where the search terms go.";
+    $("customEngineHint").classList.toggle("danger", Boolean(url && !valid));
+
+    const engine = engines.find((e) => e.id === id);
+    const suggests = Boolean(engine?.suggests);
+    $("suggestions").disabled = !suggests;
+    $("suggestionsHint").textContent = suggests
+        ? `What you type is sent to ${engine.name} to get suggestions. Turn this off to only search on ↵.`
+        : `${custom ? "A custom search engine" : engine?.name ?? "This search engine"} doesn't offer suggestions: Quick Access searches when you press ↵.`;
+}
+
+$("engine").addEventListener("change", async (e) => {
+    updateEngineUI();
+    await saveSettings({ engine: e.target.value });
+    if (e.target.value === "custom") $("customEngineUrl").focus();
+});
+
+$("customEngineUrl").addEventListener("input", updateEngineUI);
+$("customEngineUrl").addEventListener("change", (e) => saveSettings({ customEngineUrl: e.target.value.trim() }));
 
 for (const key of ["suggestions", "history"]) {
     $(key).addEventListener("change", async (e) => {
-        const { settings = {} } = await api.storage.local.get("settings");
-        await api.storage.local.set({ settings: { ...settings, [key]: e.target.checked } });
+        await saveSettings({ [key]: e.target.checked });
         if (key === "history") loadHistoryStatus();
     });
 }

@@ -10,16 +10,27 @@
     <main>
         <header>
             <h1>Quick Access</h1>
-            <p class="muted">Press <kbd>⌘</kbd><kbd>K</kbd> on any web page to search your open tabs, your favourites, your history and Google.</p>
+            <p class="muted">Press <kbd>⌘</kbd><kbd>K</kbd> on any web page to search your open tabs, your favourites, your history and the web.</p>
         </header>
 
         <section>
             <h2>Settings</h2>
             <label class="row">
+                <span>
+                    Search engine
+                    <small class="muted">Used when you press ↵ on a search, and for suggestions.</small>
+                </span>
+                <select id="engine"></select>
+            </label>
+            <div id="customEngine" class="row" hidden>
+                <input id="customEngineUrl" type="url" placeholder="https://example.com/search?q=%s" spellcheck="false">
+                <small id="customEngineHint" class="muted">Put <code>%s</code> where the search terms go.</small>
+            </div>
+            <label class="row">
                 <input type="checkbox" id="suggestions">
                 <span>
-                    Show Google suggestions while typing
-                    <small class="muted">What you type is sent to Google to get suggestions. Turn this off to only search on ↵.</small>
+                    Show search suggestions while typing
+                    <small id="suggestionsHint" class="muted"></small>
                 </span>
             </label>
         </section>

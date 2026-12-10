@@ -21,7 +21,6 @@
         return;
     }
 
-    const GOOGLE_SEARCH = "https://www.google.com/search?q=";
     const MAX_PER_SECTION = 5;
     const MAX_PER_HOST = 2;
     const MAX_SUGGESTIONS = 3;
@@ -615,7 +614,7 @@ kbd {
 
         input = el("input", {
             type: "text",
-            placeholder: "Search tabs, favourites, history or Google…",
+            placeholder: "Search tabs, favourites, history or the web…",
             spellcheck: "false",
             autocomplete: "off",
             autocapitalize: "off",
@@ -761,7 +760,7 @@ kbd {
                 suggestionsFor = query;
                 render();
             } catch {
-                // Offline or blocked: keep the plain Google search.
+                // Offline or blocked: keep the plain web search.
             }
         }, SUGGEST_DELAY_MS);
     }
@@ -838,19 +837,20 @@ kbd {
             }
             if (topHit) sections.push({ title: "Top hit", items: [topHit] });
 
-            // 2. Google, right after the top hit.
+            // 2. The search engine, right after the top hit.
+            const engine = data.engine ?? { name: "Google", url: "https://www.google.com/search?q=%s" };
             const seen = new Set();
             const searches = [query, ...(suggestionsFor === query ? suggestions : [])]
                 .filter((s) => !seen.has(s.toLowerCase()) && seen.add(s.toLowerCase()))
                 .slice(0, 1 + MAX_SUGGESTIONS);
             sections.push({
-                title: "Google",
+                title: engine.name,
                 items: searches.map((s, i) => ({
                     icon: glyphIcon("search"),
                     title: s,
                     highlightTokens: i === 0 ? [] : tokens,
-                    badge: i === 0 ? "Search Google" : "",
-                    run: (newTab) => openUrl(GOOGLE_SEARCH + encodeURIComponent(s), newTab),
+                    badge: i === 0 ? `Search ${engine.name}` : "",
+                    run: (newTab) => openUrl(engine.url.replace("%s", encodeURIComponent(s)), newTab),
                 })),
             });
 

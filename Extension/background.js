@@ -1,6 +1,42 @@
 const api = globalThis.browser ?? globalThis.chrome;
 
-const DEFAULT_SETTINGS = { suggestions: true, history: true };
+const DEFAULT_SETTINGS = { suggestions: true, history: true, engine: "google", customEngineUrl: "" };
+
+// ---------------------------------------------------------------------------
+// Search engines. `%s` is the query. `suggest` returns an OpenSearch-style URL ([query, [suggestions…]]);
+// engines without one only search on ↵.
+// ---------------------------------------------------------------------------
+
+const lang = () => encodeURIComponent((navigator.language || "en").split("-")[0]);
+
+const ENGINES = [
+    { id: "google", name: "Google", url: "https://www.google.com/search?q=%s", suggest: (q) => `https://suggestqueries.google.com/complete/search?client=firefox&ie=utf-8&oe=utf-8&hl=${lang()}&q=${q}` },
+    { id: "duckduckgo", name: "DuckDuckGo", url: "https://duckduckgo.com/?q=%s", suggest: (q) => `https://duckduckgo.com/ac/?type=list&q=${q}` },
+    { id: "bing", name: "Bing", url: "https://www.bing.com/search?q=%s" }, // its suggestion endpoint answers 204
+    { id: "ecosia", name: "Ecosia", url: "https://www.ecosia.org/search?q=%s", suggest: (q) => `https://ac.ecosia.org/autocomplete?type=list&q=${q}` },
+    { id: "brave", name: "Brave Search", url: "https://search.brave.com/search?q=%s", suggest: (q) => `https://search.brave.com/api/suggest?q=${q}` },
+    { id: "kagi", name: "Kagi", url: "https://kagi.com/search?q=%s" },
+    { id: "startpage", name: "Startpage", url: "https://www.startpage.com/do/search?q=%s" },
+    { id: "perplexity", name: "Perplexity", url: "https://www.perplexity.ai/search?q=%s" },
+];
+
+/** A valid custom search URL: http(s) with a %s placeholder. */
+const isSearchUrl = (url) => /^https?:\/\/[^\s]+$/i.test(url ?? "") && url.includes("%s");
+
+/** The engine the settings pick; Google when the custom URL isn't usable. */
+function engineFor(settings) {
+    if (settings.engine === "custom" && isSearchUrl(settings.customEngineUrl)) {
+        let name = "Search";
+        try {
+            name = new URL(settings.customEngineUrl.replace("%s", "q")).hostname.replace(/^www\./, "");
+        } catch {
+            // Keep the generic name.
+        }
+        return { id: "custom", name, url: settings.customEngineUrl };
+    }
+    return ENGINES.find((e) => e.id === settings.engine) ?? ENGINES[0];
+}
+
 
 // ---------------------------------------------------------------------------
 // Most-recently-used tab order, so an empty query lists your last tabs first
@@ -283,20 +319,18 @@ const handlers = {
             }))
             .sort((a, b) => (rank.get(a.id) ?? 1e6 + a.order) - (rank.get(b.id) ?? 1e6 + b.order));
 
-        return { tabs, favourites, history, settings };
+        const engine = engineFor(settings);
+        return { tabs, favourites, history, settings, engine: { name: engine.name, url: engine.url, suggests: Boolean(engine.suggest) } };
     },
 
     async suggest({ query }) {
         const settings = await getSettings();
-        if (!settings.suggestions || !query.trim()) return [];
-        const lang = (navigator.language || "en").split("-")[0];
-        const url =
-            "https://suggestqueries.google.com/complete/search?client=firefox&ie=utf-8&oe=utf-8" +
-            `&hl=${encodeURIComponent(lang)}&q=${encodeURIComponent(query)}`;
-        const response = await fetch(url, { credentials: "omit" });
+        const engine = engineFor(settings);
+        if (!settings.suggestions || !engine.suggest || !query.trim()) return [];
+        const response = await fetch(engine.suggest(encodeURIComponent(query)), { credentials: "omit" });
         if (!response.ok) return [];
-        const [, suggestions = []] = await response.json();
-        return suggestions.filter((s) => typeof s === "string");
+        const [, suggestions] = await response.json().catch(() => []);
+        return Array.isArray(suggestions) ? suggestions.filter((s) => typeof s === "string") : [];
     },
 
     async open({ url, newTab }, sender) {
@@ -384,6 +418,11 @@ const handlers = {
             if (entry?.data) icons[host] = { data: entry.data, kind: entry.kind };
         }
         return icons;
+    },
+
+    /** For the settings page. */
+    async "search-engines"() {
+        return ENGINES.map(({ id, name, suggest }) => ({ id, name, suggests: Boolean(suggest) }));
     },
 
     async "open-options"() {

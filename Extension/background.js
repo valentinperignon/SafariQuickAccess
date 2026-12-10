@@ -321,14 +321,21 @@ async function fetchIcon(host, candidates, { final = true } = {}) {
             // CORS, decoding error, network: try the next one.
         }
     }
-    await storeIcon(host, null);
+    if (!final) return;
+    const { [iconKey(host)]: previous } = await api.storage.local.get(iconKey(host));
+    if (previous?.data) {
+        // Due for a refresh again after ICON_RETRY_MS rather than ICON_REFRESH_MS.
+        await api.storage.local.set({ [iconKey(host)]: { ...previous, t: Date.now() - ICON_REFRESH_MS + ICON_RETRY_MS } });
+    } else {
+        await storeIcon(host, null);
+    }
 }
 
-// Safari may hand us a tab's favicon directly.
+// Safari may hand us a tab's favicon directly. Only one candidate: a failure here isn't final.
 api.tabs.onUpdated.addListener(async (_tabId, changeInfo, tab) => {
     const host = hostOf(tab.url ?? "");
     if (changeInfo.favIconUrl?.startsWith("https:") && (await iconNeeded(host))) {
-        await fetchIcon(host, [{ url: changeInfo.favIconUrl, kind: "favicon" }]);
+        await fetchIcon(host, [{ url: changeInfo.favIconUrl, kind: "favicon" }], { final: false });
     }
 });
 

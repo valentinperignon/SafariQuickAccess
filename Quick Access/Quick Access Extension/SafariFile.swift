@@ -42,7 +42,9 @@ enum SafariFile {
         return URL(fileURLWithPath: NSHomeDirectory(), isDirectory: true)
     }
 
-    /// Where `name` can live, most specific first: the profile's own folder, then the default one.
+    /// Where `name` can live. A profile with its own folder (`Profiles/<UUID>`) only ever reads from it,
+    /// even before the file exists there: falling back would hand it another profile's data.
+    /// Without such a folder, the profile is the default one, whose files sit in Safari's folder itself.
     static func candidatePaths(_ name: String, profile: UUID?) -> [URL] {
         let roots = [
             realHome.appendingPathComponent("Library/Safari", isDirectory: true),
@@ -58,7 +60,7 @@ enum SafariFile {
                 }
             }
         }
-        return paths + roots.map { $0.appendingPathComponent(name) }
+        return paths.isEmpty ? roots.map { $0.appendingPathComponent(name) } : paths
     }
 
     /// The first candidate that can be opened. Tells "denied" (no Full Disk Access) apart from "missing".

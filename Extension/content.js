@@ -610,6 +610,9 @@ kbd {
     let items = [];
     let selected = 0;
     let previousFocus = null;
+    // The page's address, shown selected when the palette opens. Until it's changed, it counts as an empty query.
+    let prefill = "";
+    const queryText = () => (input.value === prefill ? "" : input.value).trim();
 
     function build() {
         host = document.createElement("quick-access-palette");
@@ -713,12 +716,15 @@ kbd {
         previousFocus = document.activeElement;
         errorMessage = "";
         for (const [host, entry] of iconCache) if (!entry) iconCache.delete(host);
-        input.value = "";
+        // Like the address bar after ⌘L: type to replace it, or edit it and press ↵ to open the edited address.
+        prefill = NEW_TAB ? "" : location.href;
+        input.value = prefill;
         suggestions = [];
         suggestionsFor = "";
         selected = 0;
         sheet.hidden = true;
         present();
+        input.select();
 
         // Draw the results once, when they're known, so nothing re-lays out mid-animation.
         try {
@@ -774,7 +780,7 @@ kbd {
         selected = 0;
         render();
         clearTimeout(suggestTimer);
-        const query = input.value.trim();
+        const query = queryText();
         if (!query || asUrl(query) || data.settings?.suggestions === false) {
             suggestions = [];
             suggestionsFor = "";
@@ -925,7 +931,7 @@ kbd {
 
     function render() {
         if (!results) return;
-        const query = input.value.trim();
+        const query = queryText();
         const { sections, tokens } = buildSections(query);
 
         items = [];

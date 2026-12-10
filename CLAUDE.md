@@ -58,6 +58,7 @@ Read these before changing the overlay. Each one was learned the hard way.
   - `tabs.create` with `index` can fail. `open` retries without it.
   - `storage.session` falls back to `storage.local`.
   - The manifest key `options_ui.open_in_tab` isn't supported.
+- **Prefill:** `open()` puts the page's address in the field, selected (`prefill`). Until it's changed, `queryText()` treats it as an empty query, so the usual empty-state results show. Read the query through `queryText()`, never `input.value` directly.
 - **Search ranking:** tokens must match at a *word start* in the title, domain or path. Title matches weigh most, history entries get a small `frecency()` bonus, and results are capped at `MAX_PER_HOST` per domain. Result order: Top hit, then the search engine, then Open tabs, then Bookmarks, then History (minus URLs already open or bookmarked), then Actions.
 - **History size:** `get-data` sends a few thousand entries on every ⌘K, so `match()` reads pre-parsed entries (`parsedEntry`). Keep per-keystroke work linear and cheap.
 

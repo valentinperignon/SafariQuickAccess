@@ -13,7 +13,7 @@ Jump to any open tab, open a bookmark or search the web without leaving the keyb
 
 ## Features
 
-- **⌘K on any page** opens a floating search bar in the Liquid Glass style of macOS 26 and later, with a spring animation like Spotlight's.
+- **⌘K on any page** opens a floating search bar in the Liquid Glass style of macOS 26 and later, with a spring animation like Spotlight's. It opens with the page's address selected, like the address bar after ⌘L: type to search, or edit the address and press ↵ to go there.
 - **A new tab page** with the same search, ready to type: ⌘T, then type. With nothing typed, it shows your Favorites and recent tabs. Switching to a tab closes the empty new tab. Its background can be one of Safari's own Start Page backgrounds, or your own image (settings ▸ *New tab page*).
 - **Open tabs** from every window. With nothing typed, they're listed most recent first, so ⌘K ↵ jumps back to your previous tab.
 - **Your Safari bookmarks and Reading List**, read live (Favorites folder first). No export or sync step.

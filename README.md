@@ -16,8 +16,9 @@ Jump to any open tab, open a bookmark or search Google without leaving the keybo
 - **⌘K on any page** opens a floating search bar in the Liquid Glass style of macOS 26 and later, with a spring animation like Spotlight's.
 - **Open tabs** from every window. With nothing typed, they're listed most recent first, so ⌘K ↵ jumps back to your previous tab.
 - **Your Safari bookmarks**, read live (Favorites folder first). No export or sync step.
+- **Your Safari history**, read from Safari's own history file (needs Full Disk Access, see [History](#history)). Sites you visit often rank higher.
 - **Google search** with live suggestions. Type a domain such as `github.com` to open it directly.
-- **A Top hit** that guesses what you meant: a site you know (`git` → github.com), or a bookmark or tab whose title starts with what you typed.
+- **A Top hit** that guesses what you meant: a site you know (`git` → github.com), or a tab, bookmark or visited page whose title starts with what you typed.
 - **Site icons** learned as you browse, using a site's large touch icon when it has one.
 - **Light and dark mode**, and it respects *Reduce transparency* and *Reduce motion*.
 
@@ -64,6 +65,7 @@ Quick Access isn't on the App Store, so you build it yourself. You need Xcode an
    Or open `Quick Access/Quick Access.xcodeproj`, pick your team under *Signing & Capabilities* for both targets, and run it.
 3. In Safari ▸ Settings ▸ Extensions, enable **Quick Access** and allow it on **every website**. It runs on each page to catch ⌘K.
 4. Reload any tab that was already open, then press ⌘K.
+5. Optional, to search your history: give Quick Access Full Disk Access (see [History](#history)).
 
 > If you build without signing, Safari only loads the extension when Settings ▸ Developer ▸ **Allow unsigned extensions** is on. Safari turns that off every time it quits.
 
@@ -73,9 +75,21 @@ When Safari provides the `browser.bookmarks` extension API, Quick Access reads y
 
 On a Safari without that API, Quick Access keeps its own list instead. You can import Safari's export (File ▸ Export ▸ Bookmarks…) from the settings page (⌘K ▸ *Manage Favourites & Settings…*).
 
+## History
+
+Safari doesn't give extensions access to browsing history, so Quick Access's app extension reads Safari's history database (`~/Library/Safari/History.db`) itself. It keeps a few thousand recent and frequently visited pages, refreshed every few minutes. Search results, sign-in pages and redirects are left out.
+
+macOS protects that file, so this needs **Full Disk Access**:
+
+1. Open the Quick Access app and click **Open Full Disk Access Settings…** (or go to System Settings ▸ Privacy & Security ▸ Full Disk Access).
+2. Click **+**, choose **Quick Access** in Applications, and turn it on.
+3. In the settings page (⌘K ▸ *Manage Favourites & Settings…*), the *Safari history* section shows how many pages it found, or what went wrong.
+
+You can turn history off in the same section. Full Disk Access isn't limited to Safari's history, so only grant it if you're happy to. The code that reads the file is in `Quick Access/Quick Access Extension/SafariHistory.swift`.
+
 ## Privacy
 
-- Your tabs, bookmarks and site icons stay on your Mac, inside the extension's storage.
+- Your tabs, bookmarks, history and site icons stay on your Mac, inside the extension's storage.
 - **Google suggestions** send what you type to Google, like Safari's own address bar does. Turn them off in the settings page to only contact Google when you press ↵.
 - Site icons are fetched from the site you're visiting, without cookies.
 
@@ -94,6 +108,8 @@ Extension/            Web extension, the part you edit
   options.*           Settings page
   manifest.json
 Quick Access/         macOS host app + Xcode project (references Extension/ in place)
+  Quick Access Extension/
+    SafariHistory.swift   Reads Safari's History.db for background.js (native messaging)
 scripts/
   make-icons.swift    Regenerates Extension/images/*.png
 ```

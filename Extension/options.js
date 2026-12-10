@@ -18,12 +18,46 @@ async function setFavourites(favourites) {
 async function loadSettings() {
     const { settings = {} } = await api.storage.local.get("settings");
     $("suggestions").checked = settings.suggestions !== false;
+    $("history").checked = settings.history !== false;
 }
 
-$("suggestions").addEventListener("change", async (e) => {
-    const { settings = {} } = await api.storage.local.get("settings");
-    await api.storage.local.set({ settings: { ...settings, suggestions: e.target.checked } });
-});
+for (const key of ["suggestions", "history"]) {
+    $(key).addEventListener("change", async (e) => {
+        const { settings = {} } = await api.storage.local.get("settings");
+        await api.storage.local.set({ settings: { ...settings, [key]: e.target.checked } });
+        if (key === "history") loadHistoryStatus();
+    });
+}
+
+// ---------------------------------------------------------------------------
+// Safari history
+// ---------------------------------------------------------------------------
+
+async function loadHistoryStatus() {
+    const enabled = $("history").checked;
+    $("historyHelp").hidden = true;
+    $("historyCheck").hidden = true;
+    if (!enabled) {
+        $("historyStatus").textContent = "";
+        return;
+    }
+    $("historyStatus").textContent = "Reading Safari's history…";
+    const response = await api.runtime.sendMessage({ type: "history-status" }).catch((error) => ({ ok: false, error: String(error) }));
+    const status = response?.ok ? response.result : { code: "native", error: response?.error };
+    if (!status.code) {
+        $("historyStatus").textContent = `Searching ${status.count.toLocaleString()} pages from your Safari history.`;
+        return;
+    }
+    $("historyCheck").hidden = false;
+    if (status.code === "no-access") {
+        $("historyStatus").textContent = "Quick Access can't read Safari's history yet.";
+        $("historyHelp").hidden = false;
+    } else {
+        $("historyStatus").textContent = `Couldn't read Safari's history: ${status.error}`;
+    }
+}
+
+$("historyCheck").addEventListener("click", loadHistoryStatus);
 
 // ---------------------------------------------------------------------------
 // Favourites list
@@ -166,6 +200,6 @@ async function loadBookmarksStatus() {
     $("listTitle").firstChild.textContent = "Extra favourites ";
 }
 
-loadSettings();
+loadSettings().then(loadHistoryStatus);
 loadBookmarksStatus();
 renderList();

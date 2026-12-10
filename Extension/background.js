@@ -45,22 +45,27 @@ function engineFor(settings) {
 const MRU_KEY = "mru";
 const sessionStore = api.storage.session ?? api.storage.local;
 
+// Tab events arrive in bursts (closing the active tab fires onRemoved and onActivated together):
+// every read and update goes through one queue, so no update works from a stale list.
+let mruQueue = Promise.resolve();
+
+function updateMRU(change) {
+    const next = mruQueue.then(async () => {
+        const { [MRU_KEY]: mru = [] } = await sessionStore.get(MRU_KEY);
+        await sessionStore.set({ [MRU_KEY]: change(mru).slice(0, 200) });
+    });
+    mruQueue = next.catch((error) => console.warn("[Quick Access] couldn't update the tab order:", error));
+    return next;
+}
+
 async function getMRU() {
+    await mruQueue;
     const { [MRU_KEY]: mru = [] } = await sessionStore.get(MRU_KEY);
     return mru;
 }
 
-async function touchTab(tabId) {
-    const mru = (await getMRU()).filter((id) => id !== tabId);
-    mru.unshift(tabId);
-    await sessionStore.set({ [MRU_KEY]: mru.slice(0, 200) });
-}
-
-api.tabs.onActivated.addListener(({ tabId }) => touchTab(tabId));
-api.tabs.onRemoved.addListener(async (tabId) => {
-    const mru = (await getMRU()).filter((id) => id !== tabId);
-    await sessionStore.set({ [MRU_KEY]: mru });
-});
+api.tabs.onActivated.addListener(({ tabId }) => updateMRU((mru) => [tabId, ...mru.filter((id) => id !== tabId)]));
+api.tabs.onRemoved.addListener((tabId) => updateMRU((mru) => mru.filter((id) => id !== tabId)));
 
 // ---------------------------------------------------------------------------
 // Storage helpers

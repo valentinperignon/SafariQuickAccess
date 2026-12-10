@@ -988,7 +988,7 @@ kbd {
     }
 
     function select(index, scroll) {
-        if (index < 0 || index >= items.length) return;
+        if (!Number.isInteger(index) || index < 0 || index >= items.length) return;
         items[selected]?.node.classList.remove("selected");
         items[selected]?.node.setAttribute("aria-selected", "false");
         selected = index;
@@ -1127,10 +1127,11 @@ kbd {
             jumpSection(e.key === "ArrowDown" ? 1 : -1);
         } else if (e.key === "ArrowDown" || (ctrlOnly && e.key === "n") || (e.key === "Tab" && !e.shiftKey)) {
             e.preventDefault();
-            select((selected + 1) % items.length, true);
+            // No results yet (get-data still loading): nothing to move to.
+            if (items.length) select((selected + 1) % items.length, true);
         } else if (e.key === "ArrowUp" || (ctrlOnly && e.key === "p") || (e.key === "Tab" && e.shiftKey)) {
             e.preventDefault();
-            select((selected - 1 + items.length) % items.length, true);
+            if (items.length) select((selected - 1 + items.length) % items.length, true);
         } else if (e.key === "Enter") {
             // ⌘⌥↵: new tab (chosen because StopTheMadness swallows ⌘↵ on some sites).
             e.preventDefault();

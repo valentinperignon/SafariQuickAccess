@@ -1,3 +1,5 @@
+importScripts("shared.js"); // FAVORITES_FOLDER, isSearchUrl, ICON_SIZE, rasterizeIcon
+
 const api = globalThis.browser ?? globalThis.chrome;
 
 const DEFAULT_SETTINGS = { suggestions: true, history: true, engine: "google", customEngineUrl: "" };
@@ -19,9 +21,6 @@ const ENGINES = [
     { id: "startpage", name: "Startpage", url: "https://www.startpage.com/do/search?q=%s" },
     { id: "perplexity", name: "Perplexity", url: "https://www.perplexity.ai/search?q=%s" },
 ];
-
-/** A valid custom search URL: http(s) with a %s placeholder. */
-const isSearchUrl = (url) => /^https?:\/\/[^\s]+$/i.test(url ?? "") && url.includes("%s");
 
 /** The engine the settings pick; Google when the custom URL isn't usable. */
 function engineFor(settings) {
@@ -89,8 +88,6 @@ async function setFavorites(favorites) {
 // Safari bookmarks (browser.bookmarks, when this Safari supports it).
 // Returns null when the API is missing, so callers fall back to the stored list.
 // ---------------------------------------------------------------------------
-
-const FAVORITES_FOLDER = /^(favorites|favourites|favoris|favoriten|preferiti|favoritos|favorites bar|bookmarks bar|bookmarksbar)$/i;
 
 /**
  * Safari's bookmarks: `{ source: "api" | "file", items }`, or null when neither works
@@ -237,7 +234,6 @@ const bookmarksFileSource = nativeSource({
 // Site icons, learned when you visit a site (stored per domain as a 64px PNG)
 // ---------------------------------------------------------------------------
 
-const ICON_SIZE = 64;
 const ICON_REFRESH_MS = 14 * 24 * 3600e3; // re-learn a known icon after two weeks
 const ICON_RETRY_MS = 3 * 24 * 3600e3; // retry a site that had no usable icon after three days
 
@@ -261,24 +257,12 @@ async function storeIcon(host, data, kind) {
     await api.storage.local.set({ [iconKey(host)]: { data: data ?? null, kind, t: Date.now() } });
 }
 
-/** Decodes any image the browser understands and re-encodes it as a small square PNG (base64). */
-async function rasterizeIcon(blob) {
-    if (!blob.size || blob.size > 2_000_000) return null;
-    const bitmap = await createImageBitmap(blob);
-    if (bitmap.width < 16 || bitmap.height < 16) return null;
-    const canvas = new OffscreenCanvas(ICON_SIZE, ICON_SIZE);
-    const scale = Math.min(ICON_SIZE / bitmap.width, ICON_SIZE / bitmap.height);
-    const w = bitmap.width * scale;
-    const h = bitmap.height * scale;
-    canvas.getContext("2d").drawImage(bitmap, (ICON_SIZE - w) / 2, (ICON_SIZE - h) / 2, w, h);
-    const png = new Uint8Array(await (await canvas.convertToBlob({ type: "image/png" })).arrayBuffer());
-    let binary = "";
-    for (let i = 0; i < png.length; i += 0x8000) binary += String.fromCharCode(...png.subarray(i, i + 0x8000));
-    return btoa(binary);
-}
-
-/** Tries each candidate in order; remembers the first that decodes, or that none did. */
-async function fetchIcon(host, candidates) {
+/**
+ * Tries each candidate in order and stores the first that decodes. When none does and `final` is set
+ * (the page's full list was tried), remembers the failure, but keeps an icon learned earlier: it's only
+ * retried sooner. A partial attempt (`final` false) stores nothing, so the page can still try its own icons.
+ */
+async function fetchIcon(host, candidates, { final = true } = {}) {
     for (const { url, kind } of candidates) {
         try {
             const response = await fetch(url, { credentials: "omit" });

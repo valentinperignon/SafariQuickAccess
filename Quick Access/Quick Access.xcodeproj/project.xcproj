@@ -72,6 +72,7 @@
             { "path": "../../Extension/options.css", "target-membership": [ "Quick Access Extension/resources" ] },
             { "path": "../../Extension/newtab.html", "target-membership": [ "Quick Access Extension/resources" ] },
             { "path": "../../Extension/newtab.js", "target-membership": [ "Quick Access Extension/resources" ] },
+            { "path": "../../Extension/shared.js", "target-membership": [ "Quick Access Extension/resources" ] },
           ],
         },
         { "path": "SafariWebExtensionHandler.swift", "target-membership": [ "Quick Access Extension/compile-sources" ] },

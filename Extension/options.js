@@ -73,7 +73,7 @@ function updateEngineUI() {
     const custom = id === "custom";
     $("customEngine").hidden = !custom;
     const url = $("customEngineUrl").value.trim();
-    const invalid = Boolean(url) && !(/^https?:\/\/\S+$/i.test(url) && url.includes("%s"));
+    const invalid = Boolean(url) && !isSearchUrl(url);
     $("customEngineHint").textContent = t(invalid ? "customEngineInvalid" : "customEngineHint");
     $("customEngineHint").classList.toggle("danger", invalid);
 

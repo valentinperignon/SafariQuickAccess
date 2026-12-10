@@ -1075,22 +1075,6 @@ kbd {
         return candidates.filter((c) => /^https?:/.test(c.url) && !seen.has(c.url) && seen.add(c.url));
     }
 
-    async function rasterizeIcon(blob) {
-        if (!blob.size || blob.size > 2_000_000) return null;
-        const bitmap = await createImageBitmap(blob);
-        if (bitmap.width < 16 || bitmap.height < 16) return null;
-        const S = 64;
-        const canvas = new OffscreenCanvas(S, S);
-        const scale = Math.min(S / bitmap.width, S / bitmap.height);
-        const w = bitmap.width * scale;
-        const h = bitmap.height * scale;
-        canvas.getContext("2d").drawImage(bitmap, (S - w) / 2, (S - h) / 2, w, h);
-        const png = new Uint8Array(await (await canvas.convertToBlob({ type: "image/png" })).arrayBuffer());
-        let binary = "";
-        for (let i = 0; i < png.length; i += 0x8000) binary += String.fromCharCode(...png.subarray(i, i + 0x8000));
-        return btoa(binary);
-    }
-
     async function learnSiteIcon() {
         if (!/^https?:$/.test(location.protocol)) return;
         const host = hostnameOf(location.href);

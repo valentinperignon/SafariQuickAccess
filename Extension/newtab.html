@@ -35,7 +35,8 @@
          shadow root, created by script). This one only hands focus, and anything typed, to the search field. -->
     <input id="autofocus" autofocus tabindex="-1" aria-hidden="true" autocomplete="off">
     <script src="newtab.js"></script>
-    <script src="shared.js"></script>
-    <script src="content.js"></script>
+    <!-- Deferred so parsing ends, and Safari applies autofocus, before this ~50 KB script runs. -->
+    <script src="shared.js" defer></script>
+    <script src="content.js" defer></script>
 </body>
 </html>

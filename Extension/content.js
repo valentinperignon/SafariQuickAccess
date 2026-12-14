@@ -1164,18 +1164,21 @@ kbd {
         };
         const proxy = document.getElementById("autofocus");
         proxy?.addEventListener("focus", focusSearch);
-        proxy?.addEventListener("input", () => {
-            // Letters typed before the search field had focus.
+        // Letters typed before the search field had focus, including before this script ran.
+        const takeProxyText = () => {
+            if (!proxy?.value) return;
             input.value += proxy.value;
             proxy.value = "";
             input.focus();
             onInput();
-        });
+        };
+        proxy?.addEventListener("input", takeProxyText);
         addEventListener("focus", focusSearch);
         addEventListener("pageshow", focusSearch);
         document.addEventListener("visibilitychange", () => {
             if (!document.hidden) focusSearch();
         });
+        takeProxyText();
         focusSearch();
     }
 })();

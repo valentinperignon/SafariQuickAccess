@@ -513,6 +513,7 @@ kbd {
     /**
      * "git" → https://github.com/ when a tab, bookmark or visited page lives on a domain starting with it.
      * The site you use most wins (an open tab or a bookmark counts as 5 visits), then the shortest domain.
+     * Its title is the one of its home page, from a bookmark, a tab or history, when one is known.
      */
     function siteShortcut(query) {
         if (query.length < 2 || /\s/.test(query)) return null;
@@ -520,12 +521,14 @@ kbd {
         const add = (entry, weight) => {
             const { origin, host } = parsedEntry(entry);
             if (!origin.startsWith("http") || !host.startsWith(query)) return;
-            const site = sites.get(host) ?? { host, url: `${origin}/`, weight: 0 };
+            const site = sites.get(host) ?? { host, url: `${origin}/`, weight: 0, title: "" };
             site.weight += weight;
+            const title = entry.title?.trim();
+            if (!site.title && title && entry.url.replace(/\/$/, "") === origin && !/^https?:\/\//i.test(title)) site.title = title;
             sites.set(host, site);
         };
-        for (const entry of data.tabs) add(entry, 5);
         for (const entry of data.favorites) add(entry, 5);
+        for (const entry of data.tabs) add(entry, 5);
         for (const entry of data.history ?? []) add(entry, entry.visits || 1);
         let best = null;
         for (const site of sites.values()) {
@@ -858,7 +861,7 @@ kbd {
             if (url) {
                 topHit = { icon: glyphIcon("globe"), title: t("openUrl", prettyUrl(url)), subtitle: url, badge: t("badgeUrl"), run: (newTab) => openUrl(url, newTab) };
             } else if (site) {
-                topHit = { icon: siteIcon(site.url, site.host), title: site.host, subtitle: site.url, badge: t("badgeOpenSite"), run: (newTab) => openUrl(site.url, newTab) };
+                topHit = { icon: siteIcon(site.url, site.host), title: site.title || site.host, subtitle: site.title ? prettyUrl(site.url) : site.url, badge: t("badgeOpenSite"), run: (newTab) => openUrl(site.url, newTab) };
                 shown.add(site.url);
             } else {
                 const [tab] = rank(data.tabs, tokens, 1, shown);
